@@ -1,66 +1,138 @@
-// const mongoose = require("mongoose");
-
-// const donorsListSchema = new mongoose.Schema({
-//   fullName: { type: String, required: true },
-//   email: { type: String, required: true },
-//   phone: { type: String, required: true },
-//   amount: { type: Number, required: true },
-//   beneficiaryId: {
-//     type: mongoose.Schema.Types.ObjectId,
-//   },
-//     beneficiaryType: { type: String, required: true },
-//     sponsorshipType: { type: String, required: true },
-//     mpesaTransactionId: { type: String },
-//     transactionDate: { type: Date },
-//     createdAt: { type: Date, default: Date.now },
-// });
-
-// module.exports = mongoose.model("donors", donorsListSchema);
-
 
 const mongoose = require("mongoose");
 
-const donorsListSchema = new mongoose.Schema({
-  fullName: { type: String, required: true, trim: true },
-  email: { type: String, required: true, trim: true, lowercase: true },
-  phone: { type: String, default: "" },
+const donorsListSchema = new mongoose.Schema(
+  {
+    // Donor information
+    fullName: {
+      type: String,
+      required: true,
+      trim: true,
+    },
 
-  amount: { type: Number, required: true },
-  currency: {
-    type: String,
-    enum: ["KES", "USD"],
-    default: "KES",
+    email: {
+      type: String,
+      required: true,
+      trim: true,
+      lowercase: true,
+    },
+
+    phone: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    country: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    // Donation information
+    amount: {
+      type: Number,
+      required: true,
+      min: 1,
+    },
+
+    currency: {
+      type: String,
+      enum: ["KES", "USD"],
+      default: "KES",
+    },
+
+    donationType: {
+      type: String,
+      enum: ["general", "sponsorship"],
+      default: "sponsorship",
+    },
+
+    donationFrequency: {
+      type: String,
+      enum: ["one-time", "monthly"],
+      default: "one-time",
+    },
+
+    designation: {
+      type: String,
+      default: "General",
+      trim: true,
+    },
+
+    tribute: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    message: {
+      type: String,
+      default: "",
+      trim: true,
+    },
+
+    // Payment information
+    paymentMethod: {
+      type: String,
+      enum: ["mpesa", "paypal"],
+      default: "mpesa",
+    },
+
+    // Optional beneficiary information.
+    // General donations do not require these fields.
+    beneficiaryId: {
+      type: mongoose.Schema.Types.ObjectId,
+    },
+
+    beneficiaryType: {
+      type: String,
+      enum: ["orphan", "widow"],
+    },
+
+    sponsorshipType: {
+      type: String,
+      enum: ["monthly", "one-time"],
+    },
+
+    // M-Pesa references
+    mpesaReceiptNumber: {
+      type: String,
+      trim: true,
+    },
+
+    // Retained for compatibility with older records/code
+    mpesaTransactionId: {
+      type: String,
+    },
+
+    // PayPal reference
+    paypalCaptureID: {
+      type: String,
+      trim: true,
+    },
+
+    transactionDate: {
+      type: Date,
+    },
+
+    createdAt: {
+      type: Date,
+      default: Date.now,
+    },
   },
-  paymentMethod: {
-    type: String,
-    enum: ["mpesa", "paypal"],
-    default: "mpesa",
-  },
+  {
+    timestamps: false,
+  }
+);
 
-  beneficiaryId: {
-    type: mongoose.Schema.Types.ObjectId,
-  },
-  beneficiaryType: {
-    type: String,
-    required: true,
-    enum: ["orphan", "widow"],
-  },
-  sponsorshipType: {
-    type: String,
-    required: true,
-    enum: ["monthly", "one-time"],
-  },
+// Prevent duplicate M-Pesa receipt records.
+donorsListSchema.index(
+  { mpesaReceiptNumber: 1 },
+  { unique: true, sparse: true }
+);
 
-  // Existing M-Pesa field
-  mpesaTransactionId: { type: String },
-
-  // PayPal payment reference
-  paypalCaptureID: { type: String },
-
-  transactionDate: { type: Date },
-  createdAt: { type: Date, default: Date.now },
-});
-
+// Prevent duplicate PayPal capture records.
 donorsListSchema.index(
   { paypalCaptureID: 1 },
   { unique: true, sparse: true }

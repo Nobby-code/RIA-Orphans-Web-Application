@@ -1,3 +1,4 @@
+
 const Transaction = require("../models/Transactions");
 const Donor = require("../models/donors");
 
@@ -9,25 +10,32 @@ const PAYPAL_BASE_URL =
 // --------------------------------------------------
 // 1. GET PAYPAL ACCESS TOKEN
 // --------------------------------------------------
+
 async function getPayPalAccessToken() {
-  const { PAYPAL_CLIENT_ID, PAYPAL_CLIENT_SECRET } = process.env;
+  const {
+    PAYPAL_CLIENT_ID,
+    PAYPAL_CLIENT_SECRET,
+  } = process.env;
 
   if (!PAYPAL_CLIENT_ID || !PAYPAL_CLIENT_SECRET) {
     throw new Error("PayPal credentials are missing.");
   }
 
   const credentials = Buffer.from(
-    `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`,
+    `${PAYPAL_CLIENT_ID}:${PAYPAL_CLIENT_SECRET}`
   ).toString("base64");
 
-  const response = await fetch(`${PAYPAL_BASE_URL}/v1/oauth2/token`, {
-    method: "POST",
-    headers: {
-      Authorization: `Basic ${credentials}`,
-      "Content-Type": "application/x-www-form-urlencoded",
-    },
-    body: "grant_type=client_credentials",
-  });
+  const response = await fetch(
+    `${PAYPAL_BASE_URL}/v1/oauth2/token`,
+    {
+      method: "POST",
+      headers: {
+        Authorization: `Basic ${credentials}`,
+        "Content-Type": "application/x-www-form-urlencoded",
+      },
+      body: "grant_type=client_credentials",
+    }
+  );
 
   const data = await response.json();
 
@@ -40,39 +48,123 @@ async function getPayPalAccessToken() {
 }
 
 // --------------------------------------------------
-// 2. VALIDATE MONGODB OBJECT ID
+// 2. DONATION VALIDATION
 // --------------------------------------------------
+
 function mongooseIdIsValid(id) {
-  return typeof id === "string" && /^[a-f\d]{24}$/i.test(id);
+  return (
+    typeof id === "string" &&
+    /^[a-f\d]{24}$/i.test(id)
+  );
+}
+
+function getDonationDetails(body) {
+  const {
+    donationType,
+    beneficiaryId,
+    beneficiaryType,
+    sponsorshipType,
+    donationFrequency,
+  } = body;
+
+  // Support the previous sponsorship frontend.
+  const type =
+    donationType ||
+    (beneficiaryId ? "sponsorship" : "general");
+
+  if (!["general", "sponsorship"].includes(type)) {
+    throw new Error("Invalid donation type.");
+  }
+
+  if (type === "sponsorship") {
+    if (
+      !mongooseIdIsValid(beneficiaryId) ||
+      !["orphan", "widow"].includes(beneficiaryType)
+    ) {
+      throw new Error(
+        "Valid sponsorship beneficiary details are required."
+      );
+    }
+
+    if (!["monthly", "one-time"].includes(sponsorshipType)) {
+      throw new Error("Invalid sponsorship frequency.");
+    }
+  }
+
+  const frequency =
+    donationFrequency ||
+    sponsorshipType ||
+    "one-time";
+
+  if (!["monthly", "one-time"].includes(frequency)) {
+    throw new Error("Invalid donation frequency.");
+  }
+
+  return {
+    donationType: type,
+
+    beneficiaryId:
+      type === "sponsorship" ? beneficiaryId : undefined,
+
+    beneficiaryType:
+      type === "sponsorship" ? beneficiaryType : undefined,
+
+    sponsorshipType:
+      type === "sponsorship" ? sponsorshipType : undefined,
+
+    donationFrequency: frequency,
+  };
 }
 
 // --------------------------------------------------
 // 3. CREATE PAYPAL ORDER
 // --------------------------------------------------
+
 exports.createOrder = async (req, res) => {
   let transaction;
 
   try {
     const {
       amount,
+      currency,
       fullName,
       email,
       phone,
-      beneficiaryId,
-      beneficiaryType,
-      sponsorshipType,
+      country,
+      designation,
+      tribute,
+      message,
     } = req.body;
 
     const numericAmount = Number(amount);
 
-    const normalizedName = typeof fullName === "string" ? fullName.trim() : "";
+    const normalizedName =
+      typeof fullName === "string"
+        ? fullName.trim()
+        : "";
 
     const normalizedEmail =
-      typeof email === "string" ? email.trim().toLowerCase() : "";
+      typeof email === "string"
+        ? email.trim().toLowerCase()
+        : "";
 
-    const normalizedPhone = typeof phone === "string" ? phone.trim() : "";
+    const normalizedPhone =
+      typeof phone === "string"
+        ? phone.trim()
+        : "";
 
-    // Validate amount.
+    // Validate donor information.
+    if (
+      !normalizedName ||
+      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
+    ) {
+      return res.status(400).json({
+        success: false,
+        message: "Valid donor name and email are required.",
+      });
+    }
+
+    // Validate donation amount.
     if (
       !Number.isFinite(numericAmount) ||
       numericAmount < 1 ||
@@ -84,40 +176,41 @@ exports.createOrder = async (req, res) => {
       });
     }
 
-    // Validate donor details.
-    if (
-      !normalizedName ||
-      !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(normalizedEmail)
-    ) {
+    // This PayPal integration currently supports USD only.
+    if (currency && currency !== "USD") {
       return res.status(400).json({
         success: false,
-        message: "Valid donor name and email are required.",
+        message: "PayPal payments are currently supported in USD only.",
       });
     }
 
-    // Validate beneficiary and sponsorship.
-    if (
-      !mongooseIdIsValid(beneficiaryId) ||
-      !["orphan", "widow"].includes(beneficiaryType) ||
-      !["monthly", "one-time"].includes(sponsorshipType)
-    ) {
+    let donationDetails;
+
+    try {
+      donationDetails = getDonationDetails(req.body);
+    } catch (validationError) {
       return res.status(400).json({
         success: false,
-        message: "Valid beneficiary and sponsorship details are required.",
+        message: validationError.message,
       });
     }
 
-    // Save the pending transaction before creating the PayPal order.
+    // Save pending transaction before contacting PayPal.
     transaction = await Transaction.create({
-      amount: numericAmount,
-      currency: "USD",
-      paymentMethod: "paypal",
       fullName: normalizedName,
       email: normalizedEmail,
       phone: normalizedPhone,
-      beneficiaryId,
-      beneficiaryType,
-      sponsorshipType,
+      country: country || "",
+      amount: numericAmount,
+      currency: "USD",
+      paymentMethod: "paypal",
+
+      ...donationDetails,
+
+      designation: designation || "General",
+      tribute: tribute || "",
+      message: message || "",
+
       status: "pending",
     });
 
@@ -125,46 +218,41 @@ exports.createOrder = async (req, res) => {
 
     console.log(
       "Creating PayPal order for transaction:",
-      transaction._id.toString(),
+      transaction._id.toString()
     );
 
-    console.log(
-      "PayPal purchase unit:",
-      JSON.stringify(
+    const orderPayload = {
+      intent: "CAPTURE",
+
+      purchase_units: [
         {
           custom_id: transaction._id.toString(),
-          description: "Donation to Ria Orphans Foundation",
+
+          description: "Donation to Ria Orphans Education Foundation",
+
           amount: {
             currency_code: "USD",
             value: numericAmount.toFixed(2),
           },
         },
-        null,
-        2,
-      ),
-    );
+      ],
+    };
 
-    const response = await fetch(`${PAYPAL_BASE_URL}/v2/checkout/orders`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${accessToken}`,
-        "Content-Type": "application/json",
-        "PayPal-Request-Id": `ria-create-${transaction._id}`,
-      },
-      body: JSON.stringify({
-        intent: "CAPTURE",
-        purchase_units: [
-          {
-            custom_id: transaction._id.toString(),
-            description: "Donation to Ria Orphans Foundation",
-            amount: {
-              currency_code: "USD",
-              value: numericAmount.toFixed(2),
-            },
-          },
-        ],
-      }),
-    });
+    const response = await fetch(
+      `${PAYPAL_BASE_URL}/v2/checkout/orders`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Bearer ${accessToken}`,
+          "Content-Type": "application/json",
+
+          // PayPal idempotency key.
+          "PayPal-Request-Id":
+            `ria-create-${transaction._id}`,
+        },
+        body: JSON.stringify(orderPayload),
+      }
+    );
 
     const order = await response.json();
 
@@ -172,13 +260,16 @@ exports.createOrder = async (req, res) => {
       console.error("PayPal order creation failed:", order);
 
       await Transaction.updateOne(
-        { _id: transaction._id, status: "pending" },
+        {
+          _id: transaction._id,
+          status: "pending",
+        },
         {
           $set: {
             status: "failed",
             resultDesc: "Could not create PayPal order.",
           },
-        },
+        }
       );
 
       return res.status(502).json({
@@ -188,20 +279,21 @@ exports.createOrder = async (req, res) => {
     }
 
     const approveUrl = order.links?.find(
-      (link) => link.rel === "approve",
+      (link) => link.rel === "approve"
     )?.href;
 
     if (!approveUrl) {
-      console.error("PayPal did not return an approval URL.");
-
       await Transaction.updateOne(
-        { _id: transaction._id, status: "pending" },
+        {
+          _id: transaction._id,
+          status: "pending",
+        },
         {
           $set: {
             status: "failed",
             resultDesc: "PayPal approval URL was missing.",
           },
-        },
+        }
       );
 
       return res.status(502).json({
@@ -210,13 +302,14 @@ exports.createOrder = async (req, res) => {
       });
     }
 
+    // Save PayPal order ID.
     await Transaction.updateOne(
       { _id: transaction._id },
       {
         $set: {
           paypalOrderID: order.id,
         },
-      },
+      }
     );
 
     return res.status(201).json({
@@ -226,19 +319,28 @@ exports.createOrder = async (req, res) => {
       approveUrl,
     });
   } catch (error) {
-    console.error("PayPal create-order error:", error);
+    console.error(
+      "PayPal create-order error:",
+      error.message
+    );
 
-    if (transaction) {
+    if (transaction?._id) {
       await Transaction.updateOne(
-        { _id: transaction._id, status: "pending" },
+        {
+          _id: transaction._id,
+          status: "pending",
+        },
         {
           $set: {
             status: "failed",
             resultDesc: "PayPal order creation failed.",
           },
-        },
+        }
       ).catch((dbError) => {
-        console.error("Transaction update error:", dbError.message);
+        console.error(
+          "Transaction update error:",
+          dbError.message
+        );
       });
     }
 
@@ -252,17 +354,22 @@ exports.createOrder = async (req, res) => {
 // --------------------------------------------------
 // 4. CAPTURE OR RECONCILE PAYPAL PAYMENT
 // --------------------------------------------------
+
 exports.captureOrder = async (req, res) => {
   try {
     const { orderID } = req.body;
 
-    if (typeof orderID !== "string" || !/^[A-Z0-9-]{10,50}$/i.test(orderID)) {
+    if (
+      typeof orderID !== "string" ||
+      !/^[A-Z0-9-]{10,50}$/i.test(orderID)
+    ) {
       return res.status(400).json({
         success: false,
         message: "Invalid PayPal order ID.",
       });
     }
 
+    // Find the transaction associated with this order.
     const transaction = await Transaction.findOne({
       paypalOrderID: orderID,
       paymentMethod: "paypal",
@@ -275,7 +382,6 @@ exports.captureOrder = async (req, res) => {
       });
     }
 
-    // Failed transactions require investigation.
     if (transaction.status === "failed") {
       return res.status(409).json({
         success: false,
@@ -291,11 +397,12 @@ exports.captureOrder = async (req, res) => {
       });
     }
 
-    const wasAlreadySuccessful = transaction.status === "success";
+    const wasAlreadySuccessful =
+      transaction.status === "success";
 
     const accessToken = await getPayPalAccessToken();
 
-    // Always retrieve the order before deciding whether to capture.
+    // Retrieve the order before attempting capture.
     const orderResponse = await fetch(
       `${PAYPAL_BASE_URL}/v2/checkout/orders/${encodeURIComponent(orderID)}`,
       {
@@ -304,15 +411,10 @@ exports.captureOrder = async (req, res) => {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-      },
+      }
     );
 
     const orderData = await orderResponse.json();
-
-    console.log(
-      "PayPal GET order response:",
-      JSON.stringify(orderData, null, 2),
-    );
 
     if (!orderResponse.ok) {
       console.error("PayPal order lookup failed:", orderData);
@@ -333,10 +435,10 @@ exports.captureOrder = async (req, res) => {
     let result;
 
     if (orderData.status === "COMPLETED") {
-      // Payment is already completed. Never capture it again.
+      // Payment was already captured.
       result = orderData;
     } else if (orderData.status === "APPROVED") {
-      // Only capture an approved, not-yet-completed order.
+      // Capture only an approved order.
       const captureResponse = await fetch(
         `${PAYPAL_BASE_URL}/v2/checkout/orders/${encodeURIComponent(orderID)}/capture`,
         {
@@ -344,10 +446,13 @@ exports.captureOrder = async (req, res) => {
           headers: {
             Authorization: `Bearer ${accessToken}`,
             "Content-Type": "application/json",
-            "PayPal-Request-Id": `ria-capture-${transaction._id}`,
+
+            // Reuse this key for safe capture retries.
+            "PayPal-Request-Id":
+              `ria-capture-${transaction._id}`,
           },
           body: JSON.stringify({}),
-        },
+        }
       );
 
       result = await captureResponse.json();
@@ -358,81 +463,85 @@ exports.captureOrder = async (req, res) => {
         return res.status(502).json({
           success: false,
           message:
-            "Capture could not be confirmed. Check the PayPal order status before retrying.",
+            "Capture could not be confirmed. Check PayPal order status before retrying.",
         });
       }
     } else {
       return res.status(409).json({
         success: false,
-        message: `PayPal order is not ready for capture. Current status: ${orderData.status}`,
+        message:
+          `PayPal order is not ready for capture. Current status: ${orderData.status}`,
       });
     }
 
-    // Extract payment details only after result is available.
-    const purchaseUnit = result.purchase_units?.[0];
-    const orderPurchaseUnit = orderData.purchase_units?.[0];
-    const capture = purchaseUnit?.payments?.captures?.[0];
+    // --------------------------------------------------
+    // EXTRACT PAYMENT INFORMATION
+    // --------------------------------------------------
 
-    console.log(
-      "PayPal custom_id from original order:",
-      orderPurchaseUnit?.custom_id ?? null,
-    );
+    const originalPurchaseUnit =
+      orderData.purchase_units?.[0];
 
-    console.log("Expected MongoDB transaction ID:", transaction._id.toString());
+    const resultPurchaseUnit =
+      result.purchase_units?.[0];
 
-    console.log("===== PAYPAL PAYMENT VERIFICATION =====");
-    console.log("Order ID:", result.id);
-    console.log("Order status:", result.status);
-    console.log("Transaction ID:", transaction._id.toString());
-    console.log("PayPal custom_id:", purchaseUnit?.custom_id);
-    console.log("Capture ID:", capture?.id);
-    console.log("Capture status:", capture?.status);
-    console.log("Capture amount:", capture?.amount?.value);
-    console.log("Capture currency:", capture?.amount?.currency_code);
-    console.log("========================================");
+    const capture =
+      resultPurchaseUnit?.payments?.captures?.[0];
 
-    // Verify all critical payment details.
-    // const expectedAmount = Number(transaction.amount).toFixed(2);
-    // const actualAmount = Number(capture?.amount?.value);
-
-    // if (
-    //   result.id !== orderID ||
-    //   result.status !== "COMPLETED" ||
-    //   purchaseUnit?.custom_id !== transaction._id.toString() ||
-    //   capture?.status !== "COMPLETED" ||
-    //   !capture?.id ||
-    //   capture?.amount?.currency_code !== transaction.currency ||
-    //   !Number.isFinite(actualAmount) ||
-    //   actualAmount.toFixed(2) !== expectedAmount
-    // ) {
-    //   return res.status(409).json({
-    //     success: false,
-    //     message: "Payment details could not be verified.",
-    //   });
-    // }
+    // Never access capture fields before confirming capture exists.
+    if (!capture) {
+      return res.status(409).json({
+        success: false,
+        message: "PayPal capture information is missing.",
+      });
+    }
 
     const capturedAt = capture.create_time
       ? new Date(capture.create_time)
-      : new Date();
+      : null;
 
-    if (Number.isNaN(capturedAt.getTime())) {
+    if (
+      !capturedAt ||
+      Number.isNaN(capturedAt.getTime())
+    ) {
       return res.status(409).json({
         success: false,
         message: "PayPal returned an invalid capture date.",
       });
     }
 
-    const expectedAmount = Number(transaction.amount).toFixed(2);
-    const actualAmount = Number(capture?.amount?.value);
+    // --------------------------------------------------
+    // VERIFY PAYMENT
+    // --------------------------------------------------
+
+    const expectedAmount =
+      Number(transaction.amount).toFixed(2);
+
+    const actualAmount =
+      Number(capture.amount?.value);
 
     const checks = {
       orderIdMatches: result.id === orderID,
-      orderCompleted: result.status === "COMPLETED",
-      customIdMatches: orderPurchaseUnit?.custom_id === transaction._id.toString(),
-      captureCompleted: capture?.status === "COMPLETED",
-      captureIdExists: Boolean(capture?.id),
-      currencyMatches: capture?.amount?.currency_code === transaction.currency,
-      amountIsValid: Number.isFinite(actualAmount),
+
+      orderCompleted:
+        result.status === "COMPLETED",
+
+      customIdMatches:
+        originalPurchaseUnit?.custom_id ===
+        transaction._id.toString(),
+
+      captureCompleted:
+        capture.status === "COMPLETED",
+
+      captureIdExists:
+        Boolean(capture.id),
+
+      currencyMatches:
+        capture.amount?.currency_code ===
+        transaction.currency,
+
+      amountIsValid:
+        Number.isFinite(actualAmount),
+
       amountMatches:
         Number.isFinite(actualAmount) &&
         actualAmount.toFixed(2) === expectedAmount,
@@ -440,45 +549,46 @@ exports.captureOrder = async (req, res) => {
 
     console.log("PayPal verification checks:", checks);
 
-    if (Object.values(checks).some((passed) => !passed)) {
+    if (Object.values(checks).some(
+      (passed) => !passed
+    )) {
       console.error("PayPal verification failed:", {
-        orderStatus: result.status,
-        captureStatus: capture?.status ?? null,
-        expectedCurrency: transaction.currency,
-        actualCurrency: capture?.amount?.currency_code ?? null,
+        orderID,
         expectedAmount,
-        actualAmount: capture?.amount?.value ?? null,
-        customIdPresent: Boolean(purchaseUnit?.custom_id),
-        captureIdPresent: Boolean(capture?.id),
+        actualAmount: capture.amount?.value,
+        expectedCurrency: transaction.currency,
+        actualCurrency: capture.amount?.currency_code,
       });
 
       return res.status(409).json({
         success: false,
         message: "Payment details could not be verified.",
-        // Diagnostic only; remove before production.
-        checks,
       });
     }
 
-    // Save or repair the transaction record.
-    const updatedTransaction = await Transaction.findOneAndUpdate(
-      {
-        _id: transaction._id,
-        status: { $in: ["pending", "success"] },
-      },
-      {
-        $set: {
-          status: "success",
-          paypalCaptureID: capture.id,
-          resultDesc: "PayPal payment completed.",
-          transactionDate: capturedAt.toISOString(),
+    // --------------------------------------------------
+    // UPDATE TRANSACTION
+    // --------------------------------------------------
+
+    const updatedTransaction =
+      await Transaction.findOneAndUpdate(
+        {
+          _id: transaction._id,
+          status: { $in: ["pending", "success"] },
         },
-      },
-      {
-        new: true,
-        runValidators: true,
-      },
-    );
+        {
+          $set: {
+            status: "success",
+            paypalCaptureID: capture.id,
+            resultDesc: "PayPal payment completed.",
+            transactionDate: capturedAt.toISOString(),
+          },
+        },
+        {
+          new: true,
+          runValidators: true,
+        }
+      );
 
     if (!updatedTransaction) {
       return res.status(409).json({
@@ -488,34 +598,56 @@ exports.captureOrder = async (req, res) => {
       });
     }
 
-    // Save the donor exactly once per PayPal capture.
-    // This also repairs a missing donor record on a safe retry.
+    // --------------------------------------------------
+    // SAVE DONOR RECORD
+    // --------------------------------------------------
+
+    const donorData = {
+      fullName: transaction.fullName,
+      email: transaction.email,
+      phone: transaction.phone || "",
+      country: transaction.country || "",
+
+      amount: transaction.amount,
+      currency: transaction.currency,
+
+      donationType: transaction.donationType,
+      donationFrequency: transaction.donationFrequency,
+
+      designation: transaction.designation,
+      tribute: transaction.tribute,
+      message: transaction.message,
+
+      paymentMethod: "paypal",
+
+      beneficiaryId: transaction.beneficiaryId,
+      beneficiaryType: transaction.beneficiaryType,
+      sponsorshipType: transaction.sponsorshipType,
+
+      paypalCaptureID: capture.id,
+      transactionDate: capturedAt,
+    };
+
+    // Upsert ensures one donor record per PayPal capture.
     await Donor.findOneAndUpdate(
-      { paypalCaptureID: capture.id },
       {
-        $setOnInsert: {
-          fullName: transaction.fullName,
-          email: transaction.email,
-          phone: transaction.phone || "",
-          amount: transaction.amount,
-          currency: transaction.currency,
-          paymentMethod: "paypal",
-          beneficiaryId: transaction.beneficiaryId,
-          beneficiaryType: transaction.beneficiaryType,
-          sponsorshipType: transaction.sponsorshipType,
-          paypalCaptureID: capture.id,
-          transactionDate: capturedAt,
-        },
+        paypalCaptureID: capture.id,
+      },
+      {
+        $setOnInsert: donorData,
       },
       {
         upsert: true,
         new: true,
         runValidators: true,
         setDefaultsOnInsert: true,
-      },
+      }
     );
 
-    // Avoid repeating the success event on a recovery retry.
+    // --------------------------------------------------
+    // SOCKET.IO NOTIFICATION
+    // --------------------------------------------------
+
     const io = req.app.get("io");
 
     if (io && !wasAlreadySuccessful) {
@@ -525,19 +657,23 @@ exports.captureOrder = async (req, res) => {
         donorName: transaction.fullName,
         amount: transaction.amount,
         currency: transaction.currency,
+        receiptNumber: capture.id,
         message: "Donation payment successful.",
       });
     }
 
     return res.status(200).json({
       success: true,
-      message: "Donation payment completed and donor record verified.",
+      message: "PayPal donation payment completed.",
       orderID,
       captureID: capture.id,
       status: "COMPLETED",
     });
   } catch (error) {
-    console.error("PayPal capture error:", error);
+    console.error(
+      "PayPal capture error:",
+      error
+    );
 
     return res.status(500).json({
       success: false,
@@ -548,14 +684,18 @@ exports.captureOrder = async (req, res) => {
 };
 
 // --------------------------------------------------
-// 5. TEMPORARY PAYPAL ORDER STATUS DEBUG ENDPOINT
-// Remove or protect this endpoint before production.
+// 5. PAYPAL ORDER STATUS
 // --------------------------------------------------
+
+// This endpoint should remain protected by admin middleware.
 exports.getOrderStatus = async (req, res) => {
   try {
     const { orderID } = req.body;
 
-    if (typeof orderID !== "string" || !/^[A-Z0-9-]{10,50}$/i.test(orderID)) {
+    if (
+      typeof orderID !== "string" ||
+      !/^[A-Z0-9-]{10,50}$/i.test(orderID)
+    ) {
       return res.status(400).json({
         success: false,
         message: "A valid PayPal order ID is required.",
@@ -572,7 +712,7 @@ exports.getOrderStatus = async (req, res) => {
           Authorization: `Bearer ${accessToken}`,
           "Content-Type": "application/json",
         },
-      },
+      }
     );
 
     const data = await response.json();
@@ -586,15 +726,20 @@ exports.getOrderStatus = async (req, res) => {
       });
     }
 
-    // These variables must be declared before they are used.
-    const purchaseUnit = data.purchase_units?.[0];
-    const capture = purchaseUnit?.payments?.captures?.[0];
+    const purchaseUnit =
+      data.purchase_units?.[0];
+
+    const capture =
+      purchaseUnit?.payments?.captures?.[0];
 
     return res.status(200).json({
       success: true,
       orderID: data.id,
       status: data.status,
-      purchaseUnitReference: purchaseUnit?.custom_id ?? null,
+
+      purchaseUnitReference:
+        purchaseUnit?.custom_id || null,
+
       capture: capture
         ? {
             id: capture.id,
@@ -605,7 +750,10 @@ exports.getOrderStatus = async (req, res) => {
         : null,
     });
   } catch (error) {
-    console.error("PayPal order status error:", error.message);
+    console.error(
+      "PayPal order status error:",
+      error.message
+    );
 
     return res.status(500).json({
       success: false,

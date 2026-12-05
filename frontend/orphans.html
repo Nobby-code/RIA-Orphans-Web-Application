@@ -116,39 +116,6 @@
     <script src="js/bootstrap.bundle.min.js"></script>
     <script src="js/plugin.js"></script>
     <script src="js/main.js"></script>
-    <!-- <script src="js/api.js"></script>
-    <script>
-      async function loadOrphans() {
-        const res = await getOrphans();
-
-        const list = res.data; // <-- use the 'data' array
-
-        const container = document.getElementById("orphansContainer");
-        container.innerHTML = "";
-
-        list.forEach((orphan) => {
-          container.innerHTML += `
-        <div class="col-lg-3 col-md-6">
-          <div class="card shadow text-center border-0 member-card">
-            <img src="${
-              orphan.image || "images/default.jpg"
-            }" class="card-img-top" />
-            <div class="card-body">
-              <h5 class="fw-bold">${orphan.name}</h5>
-              <small class="text-muted">${orphan.gender}</small>
-              <small class="text-muted">${orphan.age} years</small>
-              <p class="mt-2 small">${orphan.description}</p>
-              <a href="donation-form.html" class="btn btn-primary btn-sm mt-2">Donate</a>
-            </div>
-          </div>
-        </div>
-      `;
-        });
-      }
-
-      loadOrphans();
-    </script> -->
-
     <script src="js/config.js"></script>
     <script>
       console.log("API BASE URL:", window.API_BASE_URL);
@@ -158,7 +125,6 @@
       async function loadOrphans(page = 1) {
         orphanCurrentPage = page;
         const spinner = document.getElementById("orphansSpinner");
-        // spinner.style.display = "block";
 
         try {
           if (spinner) spinner.style.display = "block";
@@ -182,8 +148,6 @@
               "<p class='text-center'>No orphans available at the moment.</p>";
             return;
           }
-
-          // ageInput.value = age >= 0 ? age : "";
 
           orphans.forEach((orphan) => {
             container.innerHTML += `
@@ -224,7 +188,6 @@
         }
       }
 
-      // Call function on page load
       loadOrphans();
     </script>
     <script>
@@ -232,7 +195,6 @@
         document.getElementById("widowsPagination").style.pointerEvents =
           "none";
         const spinner = document.getElementById("widowsSpinner");
-        // spinner.style.display = "block";
         try {
           if (spinner) spinner.style.display = "block";
           const res = await getWidows(page);
@@ -244,7 +206,7 @@
             return;
           }
 
-          const widows = res.data; // the array of widow objects
+          const widows = res.data; 
           console.log("Fetched widows:", widows);
           const container = document.getElementById("widowsContainer");
           container.innerHTML = "";
@@ -289,7 +251,6 @@
         }
       }
 
-      // Call function on page load
       loadWidows();
     </script>
     <script>

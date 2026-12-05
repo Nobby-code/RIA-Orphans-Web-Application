@@ -68,7 +68,7 @@
   </div>
 
   <div class="header-nav header-nav-menu py-3">
-    <nav class="navbar navbar-expand-lg">
+    <nav class="navbar navbar-expand-lg navbar-light">
       <div class="container">
         <div class="header-nav-inner w-100 d-flex align-items-center">
           <div class="header-logo">
@@ -116,7 +116,7 @@
                     <li>
                       <a
                         class="dropdown-item fw-bold text-capitalize black border-0"
-                        href="index-2.html"
+                        href="mission.html"
                         >Our Mission</a
                       >
                     </li>
@@ -130,8 +130,8 @@
                     <li>
                       <a
                         class="dropdown-item fw-bold text-capitalize black border-0"
-                        href="index-4.html"
-                        >Get Involved</a
+                        href="vision.html"
+                        >Our Vision</a
                       >
                     </li>
                   </ul>
@@ -302,3 +302,85 @@
   </div>
 </header>
 <!-- Header Section End -->
+
+<style>
+  /* =========================================
+   RIA FOUNDATION - MOBILE HEADER TOP
+========================================= */
+
+  @media (max-width: 991.98px) {
+    .header-top {
+      padding: 10px 0 !important;
+    }
+
+    /* Contact information container */
+    .header-top-inner .row {
+      display: flex;
+      flex-direction: column;
+      gap: 12px;
+    }
+
+    .header-top-inner .row > div {
+      width: 100%;
+    }
+
+    /* Three contact columns */
+    .header-top-left > ul:first-child {
+      display: grid !important;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 5px !important;
+      width: 100%;
+      margin: 0;
+      padding: 0;
+    }
+
+    .header-top-left > ul:first-child li {
+      min-width: 0;
+      font-size: 9px;
+      line-height: 1.4;
+      overflow-wrap: anywhere;
+      word-break: normal;
+    }
+
+    .header-top-left > ul:first-child li i {
+      display: inline-block;
+      margin-right: 3px !important;
+    }
+
+    /* Social icons, Login and Donate */
+    .header-top-inner .row > div:last-child .header-top-left {
+      display: flex !important;
+      flex-direction: row;
+      align-items: center;
+      justify-content: space-between !important;
+      flex-wrap: nowrap;
+      width: 100%;
+      gap: 5px;
+    }
+
+    .header-top-inner .row > div:last-child ul {
+      display: flex !important;
+      gap: 12px !important;
+      margin: 0 !important;
+      padding: 0;
+    }
+
+    .header-top-inner .row > div:last-child ul li {
+      font-size: 11px;
+    }
+
+    #authBtn {
+      margin: 0 !important;
+      padding: 7px 12px !important;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+
+    .header-top-inner .row > div:last-child .btn-primary {
+      padding: 8px 12px !important;
+      font-size: 11px;
+      white-space: nowrap;
+    }
+  }
+
+  </style>
