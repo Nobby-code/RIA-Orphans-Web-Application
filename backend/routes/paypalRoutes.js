@@ -10,6 +10,6 @@ router.post("/create-order", paypalController.createOrder);
 router.post("/capture-order", paypalController.captureOrder);
 
 // Temporary testing endpoint. Protect or remove before production.
-router.post("/order-status", protect, paypalController.getOrderStatus);
+router.post("/order-status", protect, admin, paypalController.getOrderStatus);
 
 module.exports = router;
