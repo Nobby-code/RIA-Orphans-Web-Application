@@ -1,0 +1,1957 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>RIA Orphans Dashboard</title>
+
+    <!-- Load external libraries for toasting-->
+    <script src="https://jsdelivr.net"></script>
+
+    <!-- Bootstrap CSS -->
+    <link
+      href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css"
+      rel="stylesheet"
+    />
+    <!-- Font Awesome -->
+    <link
+      rel="stylesheet"
+      href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
+    />
+    <!-- Chart.js -->
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600;9..144,700&family=Manrope:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <!-- Custom CSS -->
+    <link rel="stylesheet" href="css/styles.css" />
+
+    <style>
+      :root {
+        --forest-900: #14302b;
+        --forest-700: #1f4b43;
+        --forest-600: #295e54;
+        --marigold-500: #e2a63b;
+        --marigold-600: #c98f28;
+        --clay-600: #a8502e;
+        --paper-100: #f3f5f0;
+        --paper-0: #fbfbf8;
+        --ink-900: #1c2420;
+        --ink-600: #4c5650;
+        --line-200: #dee4dc;
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+
+      body {
+        background: var(--paper-100);
+        color: var(--ink-900);
+        font-family: "Manrope", "Poppins", sans-serif;
+      }
+
+      h1,
+      h2,
+      h3,
+      h4,
+      h5,
+      .card-title {
+        font-family: "Fraunces", "Playfair", serif;
+        font-weight: 600;
+        letter-spacing: -0.01em;
+        color: var(--ink-900);
+      }
+
+      .mainpage {
+        min-height: 100vh;
+        display: flex;
+      }
+
+      /* ---------- Sidebar ---------- */
+      #sidebar {
+        min-width: 230px;
+        max-width: 230px;
+        background-color: var(--forest-900);
+        color: #eef2ef;
+        min-height: 100vh;
+        padding: 24px 16px !important;
+        border-right: 1px solid var(--forest-700);
+      }
+      #sidebar h3 {
+        font-family: "Fraunces", "Playfair", serif;
+        font-size: 1.25rem;
+        color: #fff;
+        text-align: left !important;
+        padding-left: 10px;
+        margin-bottom: 28px !important;
+      }
+      #sidebar a {
+        color: #cfd9d3;
+        text-decoration: none;
+      }
+      #sidebar .nav-link,
+      #sidebar .nav-link.active-link {
+        color: #cfd9d3;
+        padding: 10px 12px;
+        border-radius: 0;
+        border-left: 3px solid transparent;
+        font-size: 0.93rem;
+        font-weight: 500;
+        margin-bottom: 2px;
+        transition:
+          background-color 0.15s ease,
+          color 0.15s ease;
+      }
+      #sidebar .nav-link:hover {
+        background-color: rgba(255, 255, 255, 0.06);
+        color: #fff;
+      }
+      #sidebar .nav-link.active,
+      #sidebar .nav-link.active-link {
+        background-color: rgba(226, 166, 59, 0.12);
+        color: #fff;
+        border-left: 3px solid var(--marigold-500);
+        font-weight: 600;
+      }
+
+      /* ---------- Main content ---------- */
+      #content {
+        flex-grow: 1;
+        padding: 28px 32px;
+      }
+
+      .navbar.bg-light {
+        background: transparent !important;
+        padding: 0 0 20px 0 !important;
+        border-bottom: 1px solid var(--line-200);
+        margin-bottom: 28px !important;
+      }
+      .navbar-brand {
+        font-family: "Fraunces", "Playfair", serif;
+        font-size: 1.5rem;
+        font-weight: 600;
+        color: var(--ink-900) !important;
+      }
+
+      /* ---------- Quick actions ---------- */
+      .quick-action {
+        margin-bottom: 28px;
+        gap: 10px;
+        flex-wrap: wrap;
+      }
+      .quick-action .btn {
+        border-radius: 8px;
+        font-weight: 600;
+        font-size: 0.88rem;
+        padding: 9px 16px;
+        border: none;
+        box-shadow: none;
+      }
+      .quick-action .btn-success {
+        background-color: var(--forest-700);
+      }
+      .quick-action .btn-success:hover {
+        background-color: var(--forest-900);
+      }
+      .quick-action .btn-warning {
+        background-color: var(--marigold-500);
+        color: var(--ink-900);
+      }
+      .quick-action .btn-warning:hover {
+        background-color: var(--marigold-600);
+      }
+      .quick-action .btn-primary {
+        background-color: var(--clay-600);
+      }
+      .quick-action .btn-primary:hover {
+        background-color: #8a4025;
+      }
+      .quick-action .btn-info {
+        background-color: var(--forest-600);
+        color: #fff;
+      }
+      .quick-action .btn-info:hover {
+        background-color: var(--forest-700);
+      }
+
+      /* ---------- Cards ---------- */
+      .card {
+        margin-bottom: 20px;
+        background: var(--paper-0);
+        border: 1px solid var(--line-200);
+        border-radius: 8px;
+        box-shadow: none;
+      }
+      .card-header {
+        background: transparent;
+        border-bottom: 1px solid var(--line-200);
+        padding: 14px 18px;
+      }
+      .card-header h5 {
+        margin: 0;
+        font-size: 1.05rem;
+      }
+      .card-body {
+        padding: 18px;
+      }
+
+      /* Stat cards */
+      .stat-card .card-body {
+        display: flex;
+        align-items: center;
+        gap: 14px;
+        text-align: left;
+        padding: 20px 18px;
+      }
+      .stat-icon {
+        width: 44px;
+        height: 44px;
+        min-width: 44px;
+        border-radius: 8px;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        font-size: 1.1rem;
+        color: #fff;
+        background: var(--forest-700);
+      }
+      .stat-card.accent-marigold .stat-icon {
+        background: var(--marigold-500);
+        color: var(--ink-900);
+      }
+      .stat-card.accent-clay .stat-icon {
+        background: var(--clay-600);
+      }
+      .stat-card.accent-forest .stat-icon {
+        background: var(--forest-600);
+      }
+      .stat-card .card-title {
+        font-family: "Manrope", sans-serif;
+        font-size: 0.8rem;
+        font-weight: 600;
+        color: var(--ink-600);
+        margin-bottom: 4px;
+        text-transform: none;
+      }
+      .stat-card .card-text {
+        font-family: "Fraunces", serif;
+        font-size: 2rem !important;
+        font-weight: 600;
+        color: var(--ink-900);
+        margin: 0;
+      }
+
+      /* ---------- Tables ---------- */
+      .table {
+        color: var(--ink-900);
+        font-size: 0.92rem;
+      }
+      .table thead th {
+        border-bottom: 2px solid var(--line-200);
+        color: var(--ink-600);
+        font-weight: 700;
+        font-size: 0.78rem;
+        padding-bottom: 10px;
+      }
+      .table td {
+        vertical-align: middle;
+        border-color: var(--line-200);
+      }
+      .table-striped > tbody > tr:nth-of-type(odd) > * {
+        background-color: transparent;
+      }
+      .table-striped > tbody > tr:hover > * {
+        background-color: rgba(31, 75, 67, 0.05);
+      }
+      .table .btn-warning {
+        background-color: transparent;
+        border: 1px solid var(--marigold-500);
+        color: var(--marigold-600);
+        font-weight: 600;
+      }
+      .table .btn-warning:hover {
+        background-color: var(--marigold-500);
+        color: var(--ink-900);
+      }
+
+      .orphan-img {
+        width: 50px;
+        height: 50px;
+        object-fit: cover;
+        border-radius: 50%;
+        border: 1px solid var(--line-200);
+      }
+
+      #searchOrphans,
+      #searchWidows {
+        max-width: 420px;
+        margin: 0 18px 16px;
+        border: 1px solid var(--line-200);
+        border-radius: 6px;
+        padding: 9px 14px;
+      }
+      #searchOrphans:focus,
+      #searchWidows:focus {
+        border-color: var(--forest-700);
+        box-shadow: 0 0 0 3px rgba(31, 75, 67, 0.12);
+      }
+
+      /* ---------- Modals ---------- */
+      .modal {
+        position: fixed;
+        top: 0;
+        left: 0;
+        width: 100%;
+        height: 100%;
+        background-color: rgba(20, 48, 43, 0.55);
+        display: flex;
+        justify-content: center;
+        align-items: center;
+        z-index: 1050;
+      }
+
+      .modal-content {
+        background: var(--paper-0);
+        padding: 26px;
+        border-radius: 10px;
+        width: 420px;
+        max-height: 88vh;
+        overflow-y: auto;
+        position: relative;
+        border: 1px solid var(--line-200);
+      }
+      .modal-content h2 {
+        font-size: 1.3rem;
+        margin-bottom: 18px;
+      }
+      .modal-content form > div {
+        margin-bottom: 14px;
+      }
+      .modal-content label {
+        display: block;
+        font-size: 0.82rem;
+        font-weight: 600;
+        color: var(--ink-600);
+        margin-bottom: 5px;
+      }
+      .modal-content input,
+      .modal-content select,
+      .modal-content textarea {
+        width: 100%;
+        border: 1px solid var(--line-200);
+        border-radius: 6px;
+        padding: 9px 11px;
+        font-family: "Manrope", sans-serif;
+        font-size: 0.9rem;
+        background: #fff;
+        color: var(--ink-900);
+      }
+      .modal-content input:focus,
+      .modal-content select:focus,
+      .modal-content textarea:focus {
+        outline: none;
+        border-color: var(--forest-700);
+        box-shadow: 0 0 0 3px rgba(31, 75, 67, 0.12);
+      }
+      .modal-content input:disabled {
+        background: var(--paper-100);
+        color: var(--ink-600);
+      }
+      .modal-content button[type="submit"] {
+        background: var(--forest-700);
+        color: #fff;
+        border: none;
+        border-radius: 7px;
+        padding: 10px 20px;
+        font-weight: 600;
+        font-size: 0.9rem;
+        cursor: pointer;
+        margin-top: 4px;
+      }
+      .modal-content button[type="submit"]:hover {
+        background: var(--forest-900);
+      }
+
+      .close {
+        position: absolute;
+        top: 14px;
+        right: 18px;
+        font-size: 22px;
+        line-height: 1;
+        cursor: pointer;
+        color: var(--ink-600);
+      }
+      .close:hover {
+        color: var(--ink-900);
+      }
+
+      .logoutMessageBox {
+        max-width: 430px;
+        width: 80%;
+        margin: 16px auto 0;
+      }
+
+      .nav-link {
+        color: #333;
+        padding: 10px 15px;
+      }
+
+      /* =========================
+   CREATE USER MODAL
+========================= */
+
+      .modal {
+        position: fixed;
+        inset: 0;
+        z-index: 1000;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        background: rgba(0, 0, 0, 0.55);
+        backdrop-filter: blur(4px);
+
+        padding: 20px;
+      }
+
+      /* Modal box */
+      .modal-content {
+        position: relative;
+
+        width: 100%;
+        max-width: 500px;
+
+        background: #ffffff;
+        border-radius: 16px;
+
+        padding: 30px;
+
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.25);
+
+        animation: modalSlideIn 0.25s ease-out;
+      }
+
+      /* Animation */
+      @keyframes modalSlideIn {
+        from {
+          opacity: 0;
+          transform: translateY(-20px) scale(0.98);
+        }
+
+        to {
+          opacity: 1;
+          transform: translateY(0) scale(1);
+        }
+      }
+
+      /* Modal heading */
+      .modal-content h2 {
+        margin: 0 0 25px;
+
+        font-size: 24px;
+        font-weight: 700;
+
+        color: #222;
+      }
+
+      /* Close button */
+      .modal-content .close {
+        position: absolute;
+
+        top: 15px;
+        right: 20px;
+
+        width: 35px;
+        height: 35px;
+
+        display: flex;
+        align-items: center;
+        justify-content: center;
+
+        border-radius: 50%;
+
+        font-size: 26px;
+        font-weight: 400;
+
+        color: #777;
+        cursor: pointer;
+
+        transition: all 0.2s ease;
+      }
+
+      .modal-content .close:hover {
+        background: #f1f1f1;
+        color: #222;
+      }
+
+      /* Form */
+      #createUserForm {
+        display: flex;
+        flex-direction: column;
+        gap: 18px;
+      }
+
+      /* Each field */
+      #createUserForm > div {
+        display: flex;
+        flex-direction: column;
+        gap: 7px;
+      }
+
+      /* Labels */
+      #createUserForm label {
+        font-size: 14px;
+        font-weight: 600;
+        color: #444;
+      }
+
+      /* Inputs and select */
+      #createUserForm input,
+      #createUserForm select {
+        width: 100%;
+        box-sizing: border-box;
+
+        padding: 12px 14px;
+
+        border: 1px solid #d9d9d9;
+        border-radius: 8px;
+
+        background: #fff;
+
+        font-size: 15px;
+        color: #333;
+
+        outline: none;
+
+        transition: all 0.2s ease;
+      }
+
+      /* Focus effect */
+      #createUserForm input:focus,
+      #createUserForm select:focus {
+        border-color: #ff6d12;
+
+        box-shadow: 0 0 0 3px rgba(255, 109, 18, 0.12);
+      }
+
+      /* Placeholder */
+      #createUserForm input::placeholder {
+        color: #aaa;
+      }
+
+      /* Create button */
+      #createUserForm button {
+        width: 100%;
+
+        margin-top: 8px;
+
+        padding: 13px 20px;
+
+        border: none;
+        border-radius: 8px;
+
+        background: #ff6d12;
+        color: white;
+
+        font-size: 15px;
+        font-weight: 600;
+
+        cursor: pointer;
+
+        transition: all 0.2s ease;
+      }
+
+      #createUserForm button:hover {
+        background: #e85d08;
+        transform: translateY(-1px);
+
+        box-shadow: 0 5px 15px rgba(255, 109, 18, 0.25);
+      }
+
+      #createUserForm button:active {
+        transform: translateY(0);
+      }
+
+      /* Mobile */
+      @media (max-width: 600px) {
+        .modal {
+          padding: 15px;
+        }
+
+        .modal-content {
+          padding: 25px 20px;
+          border-radius: 12px;
+        }
+
+        .modal-content h2 {
+          font-size: 21px;
+        }
+      }
+
+      
+      /* .modal.fade:not(.show) {
+        display: none !important;
+      }
+
+      
+      .modal.fade.show {
+        display: block !important;
+      } */
+       
+/* Keep hidden Bootstrap modals from blocking the page */
+.modal.fade:not(.show) {
+  display: none !important;
+}
+
+/* Keep the open modal above its backdrop */
+.modal.fade.show {
+  display: block !important;
+  z-index: 1060 !important;
+}
+
+/* Keep the backdrop behind the modal */
+.modal-backdrop {
+  z-index: 1050 !important;
+}
+
+/* Ensure modal inputs can receive clicks and focus */
+.modal.show .modal-content,
+.modal.show .modal-dialog,
+.modal.show .modal-body,
+.modal.show input,
+.modal.show textarea,
+.modal.show select,
+.modal.show button {
+  pointer-events: auto !important;
+}
+
+    </style>
+  </head>
+  <body>
+    <div
+      id="logoutMessage"
+      class="alert d-none logoutMessageBox text-center"
+      role="alert"
+    ></div>
+    <!-- Sidebar -->
+    <div class="mainpage">
+      <div id="sidebar" class="d-flex flex-column p-3">
+        <h3 class="text-center mb-4">Admin Dashboard</h3>
+        <ul class="nav nav-pills flex-column mb-auto">
+          <li class="nav-item">
+            <a href="dashboard.html" class="nav-link active-link"
+              ><i class="fas fa-home me-2"></i> Dashboard</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="orphans"
+              ><i class="fas fa-child me-2"></i> Orphans</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="widows">
+              <i class="fas fa-female me-2"></i> Widows
+            </a>
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="donors">
+              <i class="fas fa-briefcase me-2"></i> Donors</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="donations">
+              <i class="fas fa-donate me-2"></i> Donations</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="programs">
+              <i class="fas fa-project-diagram me-2"></i> Programs</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="events">
+              <i class="fas fa-calendar-alt me-2 me-2"></i> Events</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="users">
+              <i class="fas fa-users me-2"></i> Users</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="reports">
+              <i class="fas fa-chart-bar me-2"></i> Reports</a
+            >
+          </li>
+          <li>
+            <a href="#" class="nav-link" id="logoutBtn">
+              <i class="fas fa-sign-out-alt me-2"></i> Logout</a
+            >
+          </li>
+        </ul>
+      </div>
+
+      <!-- Main Content -->
+      <div id="content">
+        <!-- Topbar -->
+        <nav class="navbar navbar-expand-lg navbar-light bg-light mb-4">
+          <div class="container-fluid px-0">
+            <span class="navbar-brand">RIA Orphans Dashboard</span>
+          </div>
+        </nav>
+
+        <!-- Quick Actions -->
+        <div class="d-flex quick-action">
+          <a onclick="showCreateOrphanForm()" class="btn btn-success me-3"
+            ><i class="fas fa-plus me-1"></i> Add Orphan</a
+          >
+          <a onclick="showCreateWidowForm()" class="btn btn-warning me-3"
+            ><i class="fas fa-plus me-1"></i> Add Widow</a
+          >
+          <a href="add-donation.html" class="btn btn-primary"
+            ><i class="fas fa-plus me-1"></i> Add Donation</a
+          >
+          <a href="create-program.html" class="btn btn-info me-3">
+            <i class="fas fa-plus me-1"></i> Add Program
+          </a>
+        </div>
+
+        <!-- Stats Cards -->
+        <div class="row">
+          <div class="col-md-4">
+            <div class="card stat-card text-center">
+              <div class="card-body">
+                <div class="stat-icon accent-marigold">
+                  <i class="fas fa-child"></i>
+                </div>
+                <div>
+                  <h5 class="card-title">Total Orphans</h5>
+                  <p class="card-text fs-3" id="totalOrphans">0</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card stat-card accent-clay text-center">
+              <div class="card-body">
+                <div class="stat-icon">
+                  <i class="fas fa-female"></i>
+                </div>
+                <div>
+                  <h5 class="card-title">Total Widows</h5>
+                  <p class="card-text fs-3" id="totalWidows">0</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card stat-card accent-marigold text-center">
+              <div class="card-body">
+                <div class="stat-icon">
+                  <i class="fas fa-donate"></i>
+                </div>
+                <div>
+                  <h5 class="card-title">Total Donations</h5>
+                  <p class="card-text fs-3" id="totalDonations">0</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card stat-card accent-forest text-center">
+              <div class="card-body">
+                <div class="stat-icon">
+                  <i class="fas fa-users"></i>
+                </div>
+                <div>
+                  <h5 class="card-title">Total Users</h5>
+                  <p class="card-text fs-3" id="totalUsers">0</p>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-4">
+            <div class="card stat-card accent-clay text-center">
+              <div class="card-body">
+                <div class="stat-icon">
+                  <i class="fas fa-users"></i>
+                </div>
+                <div>
+                  <h5 class="card-title">Total Donors</h5>
+                  <p class="card-text fs-3" id="totalDonors">0</p>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Charts -->
+        <div class="row">
+          <div class="col-md-6">
+            <div class="card">
+              <div class="card-header"><h5>Orphans by Gender</h5></div>
+              <div class="card-body">
+                <canvas id="genderChart"></canvas>
+              </div>
+            </div>
+          </div>
+          <div class="col-md-6">
+            <div class="card">
+              <div class="card-header"><h5>Orphans by Age Group</h5></div>
+              <div class="card-body">
+                <canvas id="ageChart"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Recent Orphans Table -->
+        <div class="card mt-4">
+          <div class="card-header"><h5>Recent Orphans</h5></div>
+          <div class="mb-3">
+            <input
+              type="text"
+              id="searchOrphans"
+              class="form-control"
+              placeholder="Search orphans by name, program number, or gender..."
+            />
+          </div>
+          <div class="card-body">
+            <table class="table table-striped" id="orphansTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Image</th>
+                  <th>Program No.</th>
+                  <th>Name</th>
+                  <th>Age</th>
+                  <th>Gender</th>
+                  <th>Description</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="7" class="text-center">Loading...</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+        <div class="card mt-4">
+          <div class="card-header">
+            <h5>Recent Widows</h5>
+          </div>
+          <div class="mb-3">
+            <input
+              type="text"
+              id="searchWidows"
+              class="form-control"
+              placeholder="Search widows by name, program number, or gender..."
+            />
+          </div>
+          <div class="card-body">
+            <table class="table table-striped" id="widowsTable">
+              <thead>
+                <tr>
+                  <th>#</th>
+                  <th>Name</th>
+                  <th>Program No.</th>
+                  <th>Age</th>
+                  <th>No of Children</th>
+                  <th>Location</th>
+                  <th>Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td colspan="6" class="text-center">No widows available</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+
+      <!--Success Toast-->
+      <div class="toast-container position-fixed bottom-0 end-0 p-3">
+        <div
+          id="successToast"
+          class="toast align-items-center text-white bg-success border-0"
+          role="alert"
+          aria-live="assertive"
+          aria-atomic="true"
+        >
+          <div class="d-flex">
+            <div class="toast-body">Data saved successfully!</div>
+            <button
+              type="button"
+              class="btn-close btn-close-white me-2 m-auto"
+              data-bs-dismiss="toast"
+              aria-label="Close"
+            ></button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Error Toast -->
+      <div
+        id="errorToast"
+        class="toast align-items-center text-white bg-danger border-0"
+        role="alert"
+        aria-live="assertive"
+        aria-atomic="true"
+      >
+        <div class="d-flex">
+          <div id="errorToastBody" class="toast-body">
+            An error occurred while saving.
+          </div>
+          <button
+            type="button"
+            class="btn-close btn-close-white me-2 m-auto"
+            data-bs-dismiss="toast"
+            aria-label="Close"
+          ></button>
+        </div>
+      </div>
+
+      <!-- Modal for creating new orphan -->
+      <div id="createOrphanModal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close" onclick="closeCreateOrphanForm()">&times;</span>
+          <h2>Create Orphan</h2>
+          <form id="createOrphanForm">
+            <div>
+              <label>Name:</label>
+              <input type="text" id="orphanName" required />
+            </div>
+            <div>
+              <label>Date of Birth:</label>
+              <input type="date" id="orphanDob" required />
+            </div>
+            <div>
+              <label>Gender:</label>
+              <select id="orphanGender" required>
+                <option value="">Select Gender</option>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+            <div>
+              <label>Contact:</label>
+              <input type="text" id="orphanContact" />
+            </div>
+            <div>
+              <label>Orphan Type:</label>
+              <select id="orphanType" required>
+                <option value="">Select Orphan Type</option>
+                <option value="total">Total Orphan</option>
+                <option value="partial">Partial Orphan</option>
+              </select>
+            </div>
+
+            <div class="col-md-6 mb-3 d-none" id="deceasedParentGroup">
+              <label class="fw-semibold">Who is Deceased?</label>
+              <select id="deceasedParent" class="form-select">
+                <option value="">Select parent</option>
+                <option value="father">Father</option>
+                <option value="mother">Mother</option>
+              </select>
+            </div>
+            <div>
+              <label>Description:</label>
+              <textarea id="orphanDescription"></textarea>
+            </div>
+            <div>
+              <label>Upload Image:</label>
+              <input type="file" id="orphanImage" accept="image/*" />
+            </div>
+            <button type="submit" id="createOrphanBtn">Create Orphan</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modal for creating new widow -->
+      <div id="createWidowModal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close" onclick="closeCreateWidowForm()">&times;</span>
+          <h2>Create Widow</h2>
+          <form id="createWidowForm">
+            <div>
+              <label>Name:</label>
+              <input type="text" id="widowName" required />
+            </div>
+            <div>
+              <label>Date of Birth:</label>
+              <input type="date" id="widowDob" required />
+            </div>
+            <div>
+              <label>Number of Children:</label>
+              <input type="number" id="widowChildren" />
+            </div>
+            <div>
+              <label>Location:</label>
+              <input type="text" id="widowLocation" />
+            </div>
+            <div>
+              <label>Description:</label>
+              <textarea id="widowDescription"></textarea>
+            </div>
+            <div>
+              <label>Upload Image:</label>
+              <input type="file" id="widowImage" accept="image/*" />
+            </div>
+            <button type="submit">Create Widow</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Edit Orphan Modal -->
+      <div id="editOrphanModal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close" onclick="closeModal()">&times;</span>
+          <h2>Edit Orphan</h2>
+          <form id="editOrphanForm">
+            <input type="hidden" id="editOrphanId" />
+            <div>
+              <label>Name:</label>
+              <input type="text" id="editName" required />
+            </div>
+            <div>
+              <label>Program No:</label>
+              <input type="text" id="editProgramNumber" required disabled />
+            </div>
+            <div>
+              <label>Date of Birth:</label>
+              <input type="date" id="editDob" required />
+            </div>
+            <div>
+              <label>Gender:</label>
+              <select id="editGender" required>
+                <option value="Male">Male</option>
+                <option value="Female">Female</option>
+              </select>
+            </div>
+
+            <div>
+              <label>Contact:</label>
+              <input type="text" id="editContact" />
+            </div>
+
+            <div>
+              <label>Description:</label>
+              <textarea id="editDescription"></textarea>
+            </div>
+            <div>
+              <label>Current Image:</label>
+              <img
+                id="editImagePreview"
+                style="width: 120px; margin-bottom: 10px"
+              />
+            </div>
+
+            <div>
+              <label>Upload New Image:</label>
+              <input type="file" id="editImage" accept="image/*" />
+            </div>
+            <button type="submit">Save Changes</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modals for editing widows -->
+      <div id="editWidowModal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close" onclick="closeWidowModal()">&times;</span>
+          <h2>Edit Widow</h2>
+
+          <form id="editWidowForm">
+            <input type="hidden" id="editWidowId" />
+
+            <div>
+              <label>Name:</label>
+              <input type="text" id="editWidowName" required />
+            </div>
+
+            <div>
+              <label>Program No:</label>
+              <input
+                type="text"
+                id="editWidowProgramNumber"
+                required
+                disabled
+              />
+            </div>
+
+            <div>
+              <label>Date of Birth:</label>
+              <input type="date" id="editWidowDob" required />
+            </div>
+
+            <div>
+              <label>Number of Children:</label>
+              <input type="number" id="editWidowChildren" />
+            </div>
+
+            <div>
+              <label>Location:</label>
+              <input type="text" id="editWidowLocation" />
+            </div>
+
+            <div>
+              <label>Description:</label>
+              <textarea id="editWidowDescription"></textarea>
+            </div>
+
+            <div>
+              <label>Upload Image:</label>
+              <input type="file" id="editWidowImage" accept="image/*" />
+            </div>
+
+            <button type="submit">Save Changes</button>
+          </form>
+        </div>
+      </div>
+
+      <!-- Modals for creating users -->
+      <div id="createUserModal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close" onclick="closeCreateUserForm()">&times;</span>
+          <h2>Create User</h2>
+
+          <form id="createUserForm">
+            <div>
+              <label>Name:</label>
+              <input type="text" id="createUserName" required />
+            </div>
+
+            <div>
+              <label>Email:</label>
+              <input type="email" id="createUserEmail" required />
+            </div>
+
+            <div>
+              <label>Phone:</label>
+              <input type="text" id="createUserPhone" />
+            </div>
+
+            <div>
+              <label>Password:</label>
+              <input type="password" id="createUserPassword" required />
+            </div>
+
+            <div>
+              <label>Role:</label>
+              <select id="createUserRole" required>
+                <option value="">Select Role</option>
+                <option value="admin">Admin</option>
+                <option value="user">User</option>
+              </select>
+            </div>
+
+            <button type="submit">Create User</button>
+          </form>
+        </div>
+      </div>
+      <!-- Edit User Modal -->
+      <div id="editUserModal" class="modal" style="display: none">
+        <div class="modal-content">
+          <span class="close" onclick="closeEditUserForm()">&times;</span>
+          <h2>Edit User</h2>
+
+          <form id="editUserForm">
+            <input type="hidden" id="editUserId" />
+            <div>
+              <label>Name:</label>
+              <input type="text" id="editUserName" required />
+            </div>
+
+            <div>
+              <label>Email:</label>
+              <input type="email" id="editUserEmail" required />
+            </div>
+
+            <div>
+              <label>Phone:</label>
+              <input type="text" id="editUserPhone" />
+            </div>
+
+            <div>
+              <label>Role:</label>
+              <select id="editUserRole" required>
+                <option value="">Select Role</option>
+                <option value="admin">Admin</option>
+                <option value="user">User</option>
+              </select>
+            </div>
+
+            <button type="submit">Save Changes</button>
+          </form>
+        </div>
+      </div>
+    </div>
+
+    <!-- JS -->
+    <script src="js/config.js"></script>
+    <script>
+      const token = localStorage.getItem("token");
+      const role = localStorage.getItem("role");
+
+      if (!token || role !== "admin") {
+        window.location.href = "login.html";
+      }
+    </script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+    <script>
+      let allOrphans = [];
+      let allWidows = [];
+
+      const API_URL = window.API_BASE_URL;
+
+      function renderOrphans(data) {
+        const table = document.querySelector("#orphansTable tbody");
+        table.innerHTML = "";
+
+        if (data.length === 0) {
+          table.innerHTML = `<tr><td colspan="6" class="text-center">No results found</td></tr>`;
+          return;
+        }
+
+        data
+          // .slice(-5)
+          // .reverse()
+          .forEach((orphan, index) => {
+            const imageSrc =
+              orphan.image ||
+              "images/volunteer-holding-cardboard-box-2021-09-01-15-27-23-utc.jpg";
+
+            table.innerHTML += `
+                  <tr>
+                    <td>${index + 1}</td>
+                    <td><img src="${imageSrc}" class="orphan-img" /></td>
+                    <td>${orphan.programNumber || "-"}</td>
+                    <td>${orphan.name}</td>
+                    <td>${orphan.contact || "-"}</td>
+                    <td>${orphan.age || "-"}</td>
+                    <td>${orphan.gender || "-"}</td>
+                    <td>${orphan.description || "-"}</td>
+                    <td>
+                      <button class="btn btn-sm btn-warning"
+                        onclick='openModal(${JSON.stringify(orphan)})'>
+                        <i class="fas fa-edit"></i> Edit
+                      </button>
+                    </td>
+                  </tr>
+                `;
+          });
+      }
+
+      function renderWidows(data) {
+        const table = document.querySelector("#widowsTable tbody");
+        table.innerHTML = "";
+
+        if (data.length === 0) {
+          table.innerHTML = `<tr><td colspan="6" class="text-center">No results found</td></tr>`;
+          return;
+        }
+        data.forEach((widow, index) => {
+          table.innerHTML += `
+                  <tr>
+                    <td>${index + 1}</td>
+                    <td>${widow.name}</td>
+                    <td>${widow.programNumber || "-"}</td>
+                    <td>${widow.age || "-"}</td>
+                    <td>${widow.numberOfChildren || "-"}</td>
+                    <td>${widow.location || "-"}</td>
+                    <td>
+                      <button class="btn btn-sm btn-warning"
+                        onclick="openWidowModal('${widow._id}')">
+                        <i class="fas fa-edit"></i> Edit
+                      </button>
+                    </td>
+                  </tr>
+                `;
+        });
+      }
+
+      async function loadDashboard() {
+        try {
+          const orphanRes = await fetch(`${API_URL}/orphans`);
+          const orphanData = await orphanRes.json();
+          // allOrphans = orphanData.data || [];
+
+          allOrphans = await fetchAllRecords("orphans");
+
+          // const totalOrphans = allOrphans.length;
+
+          const totalOrphans =
+            orphanData.pagination?.totalItems ?? orphanData.data?.length ?? 0;
+
+          document.getElementById("totalOrphans").innerText = totalOrphans;
+
+          renderOrphans(allOrphans);
+          // Recent widows
+          const widowsRes = await fetch(`${API_URL}/widows`);
+          const widowsData = await widowsRes.json();
+          // allWidows = widowsData.data || [];
+
+          allWidows = await fetchAllRecords("widows");
+
+          // const totalWidows = allWidows.length;
+
+          const totalWidows =
+            widowsData.pagination?.totalItems ?? widowsData.data?.length ?? 0;
+
+          document.getElementById("totalWidows").innerText = totalWidows;
+          renderWidows(allWidows);
+
+          // Fetch total donors
+          try {
+            const token = localStorage.getItem("token");
+            const donorsRes = await fetch(`${API_URL}/donors`, {
+              method: "GET",
+              headers: {
+                Authorization: `Bearer ${token}`,
+              },
+            });
+            if (donorsRes.status === 401) {
+              throw new Error("Unauthorized: Please log in again.");
+            }
+            const donorsData = await donorsRes.json();
+            allDonors = donorsData.data || [];
+
+            const totalDonors = allDonors.length;
+
+            const element = document.getElementById("totalDonors");
+            if (element) {
+              element.innerText = totalDonors;
+            }
+          } catch (error) {
+            console.error("Fetch error:", error.message);
+          }
+
+          // document.getElementById("totalDonors").innerText = donorsData.success
+          //   ? donorsData.total
+          //   : 0;
+
+          // Fetch total donations
+          const donationsRes = await fetch(`${API_URL}/donations/total`);
+          const donationsData = await donationsRes.json();
+          document.getElementById("totalDonations").innerText =
+            donationsData.success
+              ? `KES ${donationsData.total.toLocaleString()}`
+              : "KES 0";
+
+          // Fetch total users
+          const usersRes = await fetch(`${API_URL}/users/total`);
+          const usersData = await usersRes.json();
+          document.getElementById("totalUsers").innerText = usersData.success
+            ? usersData.total
+            : 0;
+
+          // Prepare data for charts
+          const genderCounts = { Male: 0, Female: 0, Other: 0 };
+          const ageGroups = {
+            "0-5": 0,
+            "6-10": 0,
+            "11-15": 0,
+            "16-18": 0,
+            "19+": 0,
+          };
+
+          allOrphans.forEach((o) => {
+            const gender = o.gender ? o.gender.trim().toLowerCase() : "Other";
+            if (gender === "male") genderCounts.Male++;
+            else if (gender === "female") genderCounts.Female++;
+            else genderCounts.Other++;
+
+            const age = o.age || 0;
+            if (age <= 5) ageGroups["0-5"]++;
+            else if (age <= 10) ageGroups["6-10"]++;
+            else if (age <= 15) ageGroups["11-15"]++;
+            else if (age <= 18) ageGroups["16-18"]++;
+            else ageGroups["19+"]++;
+          });
+
+          // Gender Chart
+          new Chart(document.getElementById("genderChart"), {
+            type: "bar",
+            data: {
+              labels: Object.keys(genderCounts), // ["Male", "Female", "Other"]
+              datasets: [
+                {
+                  data: Object.values(genderCounts),
+                  backgroundColor: ["#36A2EB", "#FF6384", "#FFCE56"],
+                },
+              ],
+            },
+          });
+
+          // Age Chart
+          new Chart(document.getElementById("ageChart"), {
+            type: "bar",
+            data: {
+              labels: Object.keys(ageGroups),
+              datasets: [
+                {
+                  label: "Number of Orphans",
+                  data: Object.values(ageGroups),
+                  backgroundColor: "#36A2EB",
+                },
+              ],
+            },
+            options: { scales: { y: { beginAtZero: true } } },
+          });
+        } catch (err) {
+          console.error("Error loading dashboard:", err);
+        }
+      }
+
+      loadDashboard();
+
+      // Search functionality for orphans
+
+      const searchInput = document.getElementById("searchOrphans");
+
+      if (searchInput) {
+        searchInput.addEventListener("input", function () {
+          const value = this.value.toLowerCase();
+
+          const filtered = allOrphans.filter(
+            (o) =>
+              (o.name || "").toLowerCase().includes(value) ||
+              (o.programNumber || "").toLowerCase().includes(value) ||
+              (o.gender || "").toLowerCase().includes(value) ||
+              (o.description || "").toLowerCase().includes(value),
+          );
+
+          renderOrphans(filtered);
+        });
+      }
+      // Search functionality for widows
+      const searchWidowsInput = document.getElementById("searchWidows");
+
+      if (searchWidowsInput) {
+        searchWidowsInput.addEventListener("input", function () {
+          const value = this.value.toLowerCase();
+
+          const filtered = allWidows.filter(
+            (w) =>
+              (w.name || "").toLowerCase().includes(value) ||
+              (w.numberOfChildren || "")
+                .toString()
+                .toLowerCase()
+                .includes(value) ||
+              (w.location || "").toLowerCase().includes(value),
+          );
+
+          renderWidows(filtered);
+        });
+      }
+    </script>
+    <script>
+      function openModal(orphan) {
+        document.getElementById("editOrphanId").value = orphan._id;
+        document.getElementById("editName").value = orphan.name;
+        document.getElementById("editProgramNumber").value =
+          orphan.programNumber || "";
+        if (orphan.dob) {
+          const formattedDate = new Date(orphan.dob)
+            .toISOString()
+            .split("T")[0];
+          document.getElementById("editDob").value = formattedDate;
+        }
+        document.getElementById("editGender").value = orphan.gender;
+        document.getElementById("editDescription").value =
+          orphan.description || "";
+        document.getElementById("editImage").value = "";
+
+        document.getElementById("editOrphanModal").style.display = "flex";
+        document.getElementById("editImagePreview").src = orphan.image || "";
+      }
+
+      function closeModal() {
+        document.getElementById("editOrphanModal").style.display = "none";
+        document.getElementById("editImagePreview").src = "";
+        document.getElementById("editImage").value = "";
+      }
+
+      async function openWidowModal(id) {
+        try {
+          const res = await fetch(`${API_URL}/widows/${id}`);
+          const data = await res.json();
+
+          const widow = data.data;
+
+          document.getElementById("editWidowId").value = widow._id;
+          document.getElementById("editWidowName").value = widow.name;
+          if (widow.dob) {
+            const formattedDate = new Date(widow.dob)
+              .toISOString()
+              .split("T")[0];
+            document.getElementById("editWidowDob").value = formattedDate;
+          }
+          document.getElementById("editWidowChildren").value =
+            widow.numberOfChildren || "";
+          document.getElementById("editWidowLocation").value =
+            widow.location || "";
+          document.getElementById("editWidowDescription").value =
+            widow.description || "";
+
+          document.getElementById("editWidowModal").style.display = "flex";
+        } catch (err) {
+          console.error("Error loading widow:", err);
+        }
+      }
+
+      // Close widow edit modal
+      function closeWidowModal() {
+        document.getElementById("editWidowModal").style.display = "none";
+      }
+    </script>
+    <script>
+      function getToken() {
+        return localStorage.getItem("token");
+      }
+
+      // Handle orphan edit form submission
+      document
+        .getElementById("editImage")
+        .addEventListener("change", function () {
+          const file = this.files[0];
+
+          if (file) {
+            const previewUrl = URL.createObjectURL(file);
+            document.getElementById("editImagePreview").src = previewUrl;
+          }
+        });
+
+      document
+        .getElementById("editOrphanForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const id = document.getElementById("editOrphanId").value;
+
+          const formData = new FormData();
+          formData.append("name", document.getElementById("editName").value);
+          formData.append(
+            "contact",
+            document.getElementById("editContact").value,
+          );
+          formData.append("dob", document.getElementById("editDob").value);
+          formData.append(
+            "gender",
+            document.getElementById("editGender").value,
+          );
+          formData.append(
+            "description",
+            document.getElementById("editDescription").value,
+          );
+
+          const imageFile = document.getElementById("editImage").files[0];
+          if (imageFile) {
+            formData.append("image", imageFile);
+          }
+
+          try {
+            const res = await fetch(`${API_URL}/orphans/${id}`, {
+              method: "PUT",
+              headers: {
+                Authorization: `Bearer ${getToken()}`,
+              },
+              body: formData,
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+              alert("Orphan updated successfully!");
+              closeModal();
+              loadDashboard();
+            } else {
+              alert("Failed: " + data.message);
+            }
+          } catch (err) {
+            console.error(err);
+            alert("Error updating orphan");
+          }
+        });
+
+      // Handle widow edit form submission
+      document
+        .getElementById("editWidowForm")
+        .addEventListener("submit", async (e) => {
+          e.preventDefault();
+
+          const id = document.getElementById("editWidowId").value;
+
+          const formData = new FormData();
+
+          formData.append(
+            "name",
+            document.getElementById("editWidowName").value,
+          );
+          formData.append("dob", document.getElementById("editWidowDob").value);
+          formData.append(
+            "numberOfChildren",
+            document.getElementById("editWidowChildren").value,
+          );
+          formData.append(
+            "location",
+            document.getElementById("editWidowLocation").value,
+          );
+          formData.append(
+            "description",
+            document.getElementById("editWidowDescription").value,
+          );
+
+          // Handle image
+          const imageFile = document.getElementById("editWidowImage")?.files[0];
+          if (imageFile) {
+            formData.append("image", imageFile);
+          }
+
+          try {
+            const res = await fetch(`${API_URL}/widows/${id}`, {
+              method: "PUT",
+              headers: {
+                Authorization: `Bearer ${getToken()}`, // ONLY this header
+              },
+              body: formData, // NOT JSON
+            });
+
+            const data = await res.json();
+
+            if (data.success) {
+              alert("Widow updated successfully!");
+              closeWidowModal();
+              loadDashboard();
+            } else {
+              alert("Failed: " + data.message);
+            }
+          } catch (err) {
+            console.error(err);
+            alert("Error updating widow");
+          }
+        });
+
+      window.onclick = function (event) {
+        const widowModal = document.getElementById("editWidowModal");
+        if (event.target === widowModal) {
+          closeWidowModal();
+        }
+      };
+    </script>
+
+    <script>
+      const logoutMessageBox = document.getElementById("logoutMessage");
+      const logoutButton = document.getElementById("logoutBtn");
+
+      function showLogoutMessage(message, type = "danger") {
+        logoutMessageBox.textContent = message;
+        logoutMessageBox.className = `alert alert-${type} logoutMessageBox text-center`;
+        logoutMessageBox.classList.remove("d-none");
+      }
+
+      logoutButton.addEventListener("click", function (e) {
+        e.preventDefault();
+
+        if (confirm("Are you sure you want to logout?")) {
+          localStorage.removeItem("token");
+          localStorage.removeItem("role");
+
+          showLogoutMessage("You have been logged out.", "success");
+
+          setTimeout(() => {
+            window.location.href = "login.html";
+          }, 1200);
+        }
+      });
+    </script>
+
+    <script>
+      const createUserModal = document.getElementById("createUserModal");
+      const createUserForm = document.getElementById("createUserForm");
+
+      function showCreateUserForm() {
+        createUserModal.style.display = "flex";
+      }
+
+      function closeCreateUserForm() {
+        createUserModal.style.display = "none";
+        createUserForm.reset();
+      }
+
+      createUserForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const name = document.getElementById("createUserName").value;
+        const email = document.getElementById("createUserEmail").value;
+        const phone = document.getElementById("createUserPhone").value;
+        const password = document.getElementById("createUserPassword").value;
+        const role = document.getElementById("createUserRole").value;
+
+        const userData = { name, email, phone, password, role };
+
+        try {
+          const res = await fetch(`${API_URL}/users`, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${getToken()}`,
+            },
+            body: JSON.stringify(userData),
+          });
+
+          const data = await res.json();
+
+          if (data.success) {
+            showSuccessToast();
+            closeCreateUserForm();
+            loadDashboard();
+          } else {
+            showErrorToast("Failed: " + data.message);
+          }
+        } catch (err) {
+          console.error(err);
+          showErrorToast("Error creating user");
+        }
+      });
+
+      // update User  modal functionality
+      const editUserModal = document.getElementById("editUserModal");
+      const editUserForm = document.getElementById("editUserForm");
+
+      function showEditUserForm(user) {
+        document.getElementById("editUserId").value = user._id;
+        document.getElementById("editUserName").value = user.name || "";
+        document.getElementById("editUserEmail").value = user.email || "";
+        document.getElementById("editUserPhone").value = user.phone || "";
+        document.getElementById("editUserRole").value = user.role || "";
+
+        editUserModal.style.display = "flex";
+      }
+
+      function closeEditUserForm() {
+        editUserModal.style.display = "none";
+        editUserForm.reset();
+      }
+
+      editUserForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const userId = document.getElementById("editUserId").value;
+        const name = document.getElementById("editUserName").value;
+        const email = document.getElementById("editUserEmail").value;
+        const phone = document.getElementById("editUserPhone").value;
+        const role = document.getElementById("editUserRole").value;
+
+        const userData = { name, email, phone, role };
+
+        try {
+          const res = await fetch(`${API_URL}/users/${userId}`, {
+            method: "PUT",
+            headers: {
+              "Content-Type": "application/json",
+              Authorization: `Bearer ${getToken()}`,
+            },
+            body: JSON.stringify(userData),
+          });
+
+          const data = await res.json();
+
+          if (data.success) {
+            showSuccessToast();
+            closeEditUserForm();
+            loadDashboard();
+          } else {
+            alert("Failed: " + data.message);
+          }
+        } catch (err) {
+          console.error(err);
+          showErrorToast("Error updating user");
+        }
+      });
+    </script>
+
+    <script>
+      // Helper functions to easily target and show specific toasts
+      const showSuccessToast = () => {
+        const toast = new bootstrap.Toast(
+          document.getElementById("successToast"),
+        );
+        toast.show();
+      };
+
+      const showErrorToast = (message) => {
+        const body = document.getElementById("errorToastBody");
+        body.innerText = message || "An error occurred while saving.";
+        const toast = new bootstrap.Toast(
+          document.getElementById("errorToast"),
+        );
+        toast.show();
+      };
+      // create orphan modal functionality
+      const createOrphanModal = document.getElementById("createOrphanModal");
+      const createOrphanForm = document.getElementById("createOrphanForm");
+
+      function showCreateOrphanForm() {
+        createOrphanModal.style.display = "flex";
+      }
+
+      function closeCreateOrphanForm() {
+        createOrphanModal.style.display = "none";
+        createOrphanForm.reset();
+      }
+
+      createOrphanForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const name = document.getElementById("orphanName").value;
+        const dob = document.getElementById("orphanDob").value;
+        const gender = document.getElementById("orphanGender").value;
+        const contact = document.getElementById("orphanContact").value;
+        const orphanType = document.getElementById("orphanType").value;
+        const description = document.getElementById("orphanDescription").value;
+
+        const imageFile = document.getElementById("orphanImage").files[0];
+
+        const formData = new FormData();
+        formData.append("name", name);
+        formData.append("dob", dob);
+        formData.append("gender", gender);
+        formData.append("contact", contact);
+        formData.append("orphanType", orphanType);
+        if (orphanType === "partial") {
+          formData.append(
+            "deceasedParent",
+            document.getElementById("deceasedParent").value,
+          );
+        }
+
+        formData.append("description", description);
+        if (imageFile) {
+          formData.append("image", imageFile);
+        }
+
+        try {
+          const res = await fetch(`${API_URL}/orphans`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${getToken()}`,
+            },
+            body: formData,
+          });
+
+          const data = await res.json();
+
+          if (data.success) {
+            showSuccessToast();
+            closeCreateOrphanForm();
+            loadDashboard();
+          } else {
+            showErrorToast("Failed: " + data.message);
+          }
+        } catch (err) {
+          console.error(err);
+          showErrorToast("Error creating orphan");
+        }
+      });
+
+      // Show/hide deceased parent based on orphan type
+      orphanType.addEventListener("change", () => {
+        if (orphanType.value === "partial") {
+          deceasedParentGroup.classList.remove("d-none");
+          deceasedParent.setAttribute("required", "required");
+        } else {
+          deceasedParentGroup.classList.add("d-none");
+          deceasedParent.removeAttribute("required");
+        }
+      });
+
+      // create widow modal functionality
+      const createWidowModal = document.getElementById("createWidowModal");
+      const createWidowForm = document.getElementById("createWidowForm");
+
+      function showCreateWidowForm() {
+        createWidowModal.style.display = "flex";
+      }
+
+      function closeCreateWidowForm() {
+        createWidowModal.style.display = "none";
+        createWidowForm.reset();
+      }
+
+      createWidowForm.addEventListener("submit", async (e) => {
+        e.preventDefault();
+
+        const submitBtn = createWidowForm.querySelector(
+          'button[type="submit"]',
+        );
+        const originalBtnText = submitBtn.innerHTML;
+
+        const name = document.getElementById("widowName").value;
+        const dob = document.getElementById("widowDob").value;
+        const numberOfChildren = document.getElementById("widowChildren").value;
+        const location = document.getElementById("widowLocation").value;
+        const description = document.getElementById("widowDescription").value;
+
+        const imageFile = document.getElementById("widowImage").files[0];
+
+        const formData = new FormData();
+        formData.append("name", name);
+        formData.append("dob", dob);
+        formData.append("numberOfChildren", numberOfChildren);
+        formData.append("location", location);
+        formData.append("description", description);
+        if (imageFile) {
+          formData.append("image", imageFile);
+        }
+
+        try {
+          submitBtn.disabled = true;
+          submitBtn.innerHTML = `
+            <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+                Saving Profile...
+          `;
+
+          const res = await fetch(`${API_URL}/widows`, {
+            method: "POST",
+            headers: {
+              Authorization: `Bearer ${getToken()}`,
+            },
+            body: formData,
+          });
+
+          const data = await res.json();
+
+          if (data.success) {
+            // const toastEl = document.getElementById("successToast");
+            // const toast = new bootstrap.Toast(toastEl);
+            // toast.show();
+            showSuccessToast();
+            closeCreateWidowForm();
+            loadDashboard();
+          } else {
+            showErrorToast("Failed: " + data.message);
+          }
+        } catch (err) {
+          console.error(err);
+          showErrorToast("Error creating widow");
+        } finally {
+          submitBtn.disabled = false;
+          submitBtn.innerHTML = originalBtnText;
+        }
+      });
+    </script>
+
+    <script src="js/dashboard.js"></script>
+    <script src="js/program-image-preview.js"></script>
+  </body>
+</html>

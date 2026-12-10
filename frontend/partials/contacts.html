@@ -1,0 +1,167 @@
+<div class="container-fluid py-4">
+
+  <!-- Page Header -->
+  <div class="d-flex justify-content-between align-items-center mb-4">
+    <div>
+      <h3 class="fw-bold mb-1">Contact Enquiries</h3>
+      <p class="text-muted mb-0">
+        View enquiries submitted through the RIA website and respond to them.
+      </p>
+    </div>
+
+    <button
+      type="button"
+      class="btn btn-outline-primary"
+      id="refreshContactsBtn"
+    >
+      <i class="fas fa-sync-alt me-1"></i> Refresh
+    </button>
+  </div>
+
+  <!-- Status Message -->
+  <div
+    id="contactsMessage"
+    class="alert d-none"
+    role="alert"
+  ></div>
+
+  <!-- Contact Enquiries Table -->
+  <div class="card shadow-sm border-0 mb-4">
+    <div class="card-header bg-white py-3">
+      <h5 class="mb-0 fw-bold">Website Enquiries</h5>
+    </div>
+
+    <div class="card-body">
+      <div class="table-responsive">
+        <table class="table table-hover align-middle">
+          <thead>
+            <tr>
+              <th>#</th>
+              <th>Name</th>
+              <th>Email</th>
+              <th>Subject</th>
+              <th>Date Received</th>
+              <th>Status</th>
+              <th>Action</th>
+            </tr>
+          </thead>
+
+          <tbody id="contactsTableBody">
+            <tr>
+              <td colspan="7" class="text-center text-muted">
+                Loading enquiries...
+              </td>
+            </tr>
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <!-- Enquiry Details -->
+  <div id="contactDetailPanel" class="card shadow-sm border-0 mb-4 d-none">
+
+    <div class="card-header bg-white py-3 d-flex justify-content-between align-items-center">
+      <h5 class="mb-0 fw-bold">Enquiry Details</h5>
+
+      <button
+        type="button"
+        class="btn btn-sm btn-outline-secondary"
+        id="closeContactDetailBtn"
+      >
+        <i class="fas fa-times me-1"></i> Close
+      </button>
+    </div>
+
+    <div class="card-body">
+
+      <input type="hidden" id="selectedContactId" />
+
+      <div class="row mb-3">
+        <div class="col-md-6 mb-3">
+          <label class="fw-bold">Full Name</label>
+          <p id="contactDetailName" class="mb-0">-</p>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="fw-bold">Email Address</label>
+          <p id="contactDetailEmail" class="mb-0">-</p>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="fw-bold">Phone Number</label>
+          <p id="contactDetailPhone" class="mb-0">-</p>
+        </div>
+
+        <div class="col-md-6 mb-3">
+          <label class="fw-bold">Date Received</label>
+          <p id="contactDetailDate" class="mb-0">-</p>
+        </div>
+      </div>
+
+      <hr />
+
+      <div class="mb-4">
+        <label class="fw-bold">Subject</label>
+        <p id="contactDetailSubject" class="mb-2">-</p>
+
+        <label class="fw-bold">Message</label>
+        <div
+          id="contactDetailMessage"
+          class="p-3 bg-light rounded"
+          style="white-space: pre-wrap;"
+        ></div>
+      </div>
+
+      <hr />
+
+      <!-- Previous Replies -->
+      <h5 class="fw-bold mb-3">Reply History</h5>
+
+      <div id="contactReplyHistory" class="mb-4">
+        <p class="text-muted">No replies yet.</p>
+      </div>
+
+      <!-- Reply Form -->
+      <div class="border rounded p-3">
+        <h5 class="fw-bold mb-3">Reply to Enquiry</h5>
+
+        <form id="contactReplyForm">
+
+          <div class="mb-3">
+            <label for="contactReplyMessage" class="form-label fw-bold">
+              Your Reply
+            </label>
+
+            <textarea
+              id="contactReplyMessage"
+              class="form-control"
+              rows="5"
+              maxlength="10000"
+              placeholder="Type your reply here..."
+              required
+            ></textarea>
+          </div>
+
+          <div
+            id="contactReplyFeedback"
+            class="alert d-none"
+            role="alert"
+          ></div>
+
+          <button
+            type="submit"
+            id="sendContactReplyBtn"
+            class="btn btn-primary"
+          >
+            <i class="fas fa-paper-plane me-1"></i>
+            Send Reply
+          </button>
+
+        </form>
+      </div>
+
+    </div>
+  </div>
+
+</div>

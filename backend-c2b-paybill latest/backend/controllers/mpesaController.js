@@ -9,8 +9,7 @@ const sendSMS = require("../config/smsService");
 
 exports.stkPush = async (req, res) => {
   try {
-    // const { amount, phone } = req.body;
-    const {
+      const {
       amount,
       phone,
       fullName,
@@ -25,11 +24,9 @@ exports.stkPush = async (req, res) => {
         .status(400)
         .json({ success: false, message: "Missing required donation fields" });
     }
-
-    // SECURITY: amount was previously forwarded to M-Pesa with no validation,
-    // so a client could send a negative, zero, non-numeric, or absurdly large
-    // amount. M-Pesa sandbox/production accepts whole KES 1 - 150,000 per STK push.
+    
     const numericAmount = Number(amount);
+
     if (
       !Number.isFinite(numericAmount) ||
       !Number.isInteger(numericAmount) ||
@@ -61,11 +58,10 @@ exports.stkPush = async (req, res) => {
       .replace(/[-:TZ.]/g, "")
       .slice(0, 14);
     const password = Buffer.from(
-      process.env.MPESA_SHORTCODE + process.env.MPESA_PASSKEY + timestamp
+      process.env.MPESA_SHORTCODE + process.env.MPESA_PASSKEY + timestamp,
     ).toString("base64");
 
     const stkURL = process.env.MPESA_BASE_URL_SANDBOX;
-      // "https://sandbox.safaricom.co.ke/mpesa/stkpush/v1/processrequest";
 
     const payload = {
       BusinessShortCode: process.env.MPESA_SHORTCODE,
@@ -82,7 +78,7 @@ exports.stkPush = async (req, res) => {
     };
 
     console.log("STK Push Payload:", payload);
-    
+
     console.log("STK URL being used:", stkURL);
 
     const response = await axios.post(stkURL, payload, {
@@ -112,12 +108,12 @@ exports.stkPush = async (req, res) => {
     if (error.response) {
       console.error(
         "STK ERROR RESPONSE DATA:",
-        JSON.stringify(error.response.data, null, 2)
+        JSON.stringify(error.response.data, null, 2),
       );
       console.error("STK ERROR RESPONSE STATUS:", error.response.status);
       console.error(
         "STK ERROR RESPONSE HEADERS:",
-        JSON.stringify(error.response.headers, null, 2)
+        JSON.stringify(error.response.headers, null, 2),
       );
     } else if (error.request) {
       console.error("STK ERROR NO RESPONSE RECEIVED:", error.request);
@@ -169,7 +165,9 @@ exports.mpesaCallback = async (req, res) => {
     if (existing.status !== "pending") {
       return res
         .status(200)
-        .json({ message: `Callback ignored, transaction already ${existing.status}` });
+        .json({
+          message: `Callback ignored, transaction already ${existing.status}`,
+        });
     }
 
     // If failed, update status and exit
@@ -181,7 +179,7 @@ exports.mpesaCallback = async (req, res) => {
           resultCode: ResultCode,
           resultDesc: ResultDesc,
         },
-        { new: true }
+        { new: true },
       );
 
       const io = req.app.get("io");
@@ -215,13 +213,11 @@ exports.mpesaCallback = async (req, res) => {
         mpesaReceiptNumber: MpesaReceiptNumber,
         transactionDate: TransactionDate,
       },
-      { new: true }
+      { new: true },
     );
 
     if (!updatedTransaction) {
-      return res
-        .status(404)
-        .json({ error: "Transaction not found" });
+      return res.status(404).json({ error: "Transaction not found" });
     }
 
     // Save donor information
@@ -276,6 +272,8 @@ exports.getTransactions = async (req, res) => {
     res.json({ success: true, data: transactions });
   } catch (err) {
     console.error("Error fetching transactions:", err);
-    res.status(500).json({ success: false, message: "Failed to fetch transactions" });
+    res
+      .status(500)
+      .json({ success: false, message: "Failed to fetch transactions" });
   }
 };

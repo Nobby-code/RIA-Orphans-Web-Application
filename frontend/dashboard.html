@@ -594,7 +594,6 @@
         }
       }
 
-      
       /* .modal.fade:not(.show) {
         display: none !important;
       }
@@ -603,34 +602,33 @@
       .modal.fade.show {
         display: block !important;
       } */
-       
-/* Keep hidden Bootstrap modals from blocking the page */
-.modal.fade:not(.show) {
-  display: none !important;
-}
 
-/* Keep the open modal above its backdrop */
-.modal.fade.show {
-  display: block !important;
-  z-index: 1060 !important;
-}
+      /* Keep hidden Bootstrap modals from blocking the page */
+      .modal.fade:not(.show) {
+        display: none !important;
+      }
 
-/* Keep the backdrop behind the modal */
-.modal-backdrop {
-  z-index: 1050 !important;
-}
+      /* Keep the open modal above its backdrop */
+      .modal.fade.show {
+        display: block !important;
+        z-index: 1060 !important;
+      }
 
-/* Ensure modal inputs can receive clicks and focus */
-.modal.show .modal-content,
-.modal.show .modal-dialog,
-.modal.show .modal-body,
-.modal.show input,
-.modal.show textarea,
-.modal.show select,
-.modal.show button {
-  pointer-events: auto !important;
-}
+      /* Keep the backdrop behind the modal */
+      .modal-backdrop {
+        z-index: 1050 !important;
+      }
 
+      /* Ensure modal inputs can receive clicks and focus */
+      .modal.show .modal-content,
+      .modal.show .modal-dialog,
+      .modal.show .modal-body,
+      .modal.show input,
+      .modal.show textarea,
+      .modal.show select,
+      .modal.show button {
+        pointer-events: auto !important;
+      }
     </style>
   </head>
   <body>
@@ -683,6 +681,11 @@
             <a href="#" class="nav-link" data-page="users">
               <i class="fas fa-users me-2"></i> Users</a
             >
+          </li>
+          <li>
+            <a href="#" class="nav-link" data-page="contacts">
+              <i class="fas fa-envelope me-2"></i> Contacts
+            </a>
           </li>
           <li>
             <a href="#" class="nav-link" data-page="reports">

@@ -1178,6 +1178,359 @@ if (searchWidowsInput2) {
     renderWidows(filtered);
   });
 }
+
+// ==========================================
+// CONTACT ENQUIRIES
+// ==========================================
+
+
+async function loadContactsPage() {
+  const tableBody = document.getElementById("contactsTableBody");
+  const refreshButton = document.getElementById("refreshContactsBtn");
+
+  if (!tableBody) return;
+
+  // Refresh button
+  if (refreshButton && !refreshButton.dataset.bound) {
+    refreshButton.dataset.bound = "true";
+    refreshButton.addEventListener("click", fetchContacts);
+  }
+
+  // Close enquiry details
+  const closeButton = document.getElementById("closeContactDetailBtn");
+
+  if (closeButton && !closeButton.dataset.bound) {
+    closeButton.dataset.bound = "true";
+
+    closeButton.addEventListener("click", () => {
+      document
+        .getElementById("contactDetailPanel")
+        ?.classList.add("d-none");
+    });
+  }
+
+  // Reply form
+  const replyForm = document.getElementById("contactReplyForm");
+
+  if (replyForm && !replyForm.dataset.bound) {
+    replyForm.dataset.bound = "true";
+    replyForm.addEventListener("submit", handleContactReply);
+  }
+
+  // Enquiry table
+  if (!tableBody.dataset.bound) {
+    tableBody.dataset.bound = "true";
+    tableBody.addEventListener("click", handleContactTableClick);
+  }
+
+  // IMPORTANT: Fetch enquiries when the page loads
+  await fetchContacts();
+}
+
+
+
+// Get authentication headers
+function getContactAuthHeaders() {
+  const token = localStorage.getItem("token");
+
+  return {
+    "Content-Type": "application/json",
+    Authorization: `Bearer ${token}`,
+  };
+}
+
+
+// Display page feedback
+function showContactsMessage(message, type = "info") {
+  const element = document.getElementById("contactsMessage");
+
+  if (!element) return;
+
+  element.textContent = message;
+  element.className = `alert alert-${type}`;
+}
+
+
+// Load all contact enquiries
+async function fetchContacts() {
+  const tableBody = document.getElementById("contactsTableBody");
+
+  if (!tableBody) return;
+
+  tableBody.innerHTML = `
+    <tr>
+      <td colspan="7" class="text-center text-muted">
+        Loading enquiries...
+      </td>
+    </tr>
+  `;
+
+  try {
+    const response = await fetch(`${API_URL}/contact`, {
+      method: "GET",
+      headers: getContactAuthHeaders(),
+    });
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Failed to load enquiries.");
+    }
+
+    const contacts = result.data || [];
+
+    if (contacts.length === 0) {
+      tableBody.innerHTML = `
+        <tr>
+          <td colspan="7" class="text-center text-muted">
+            No contact enquiries found.
+          </td>
+        </tr>
+      `;
+      return;
+    }
+
+    tableBody.innerHTML = contacts
+      .map((contact, index) => {
+        const statusClass =
+          contact.status === "replied"
+            ? "bg-success"
+            : contact.status === "read"
+              ? "bg-info text-dark"
+              : "bg-warning text-dark";
+
+        return `
+          <tr>
+            <td>${index + 1}</td>
+
+            <td>${escapeEventHtml(contact.fullName)}</td>
+
+            <td>${escapeEventHtml(contact.email)}</td>
+
+            <td>${escapeEventHtml(contact.subject)}</td>
+
+            <td>
+              ${new Date(contact.createdAt).toLocaleString()}
+            </td>
+
+            <td>
+              <span class="badge ${statusClass}">
+                ${escapeEventHtml(contact.status)}
+              </span>
+            </td>
+
+            <td>
+              <button
+                type="button"
+                class="btn btn-sm btn-primary"
+                data-contact-id="${escapeEventHtml(contact._id)}"
+              >
+                <i class="fas fa-eye me-1"></i> View
+              </button>
+            </td>
+          </tr>
+        `;
+      })
+      .join("");
+
+    showContactsMessage(
+      `${contacts.length} contact enquiries loaded successfully.`,
+      "success"
+    );
+
+  } catch (error) {
+    console.error("Load contacts error:", error);
+
+    tableBody.innerHTML = `
+      <tr>
+        <td colspan="7" class="text-center text-danger">
+          ${escapeEventHtml(error.message)}
+        </td>
+      </tr>
+    `;
+
+    showContactsMessage(error.message, "danger");
+  }
+}
+
+
+// Handle clicking View on an enquiry
+async function handleContactTableClick(event) {
+  const button = event.target.closest("[data-contact-id]");
+
+  if (!button) return;
+
+  const contactId = button.dataset.contactId;
+
+  await viewContact(contactId);
+}
+
+
+// Retrieve and display one enquiry
+async function viewContact(contactId) {
+  try {
+    const response = await fetch(
+      `${API_URL}/contact/${encodeURIComponent(contactId)}`,
+      {
+        method: "GET",
+        headers: getContactAuthHeaders(),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Failed to retrieve enquiry.");
+    }
+
+    const contact = result.data;
+
+    document.getElementById("selectedContactId").value = contact._id;
+
+    document.getElementById("contactDetailName").textContent =
+      contact.fullName || "-";
+
+    document.getElementById("contactDetailEmail").textContent =
+      contact.email || "-";
+
+    document.getElementById("contactDetailPhone").textContent =
+      contact.phone || "Not provided";
+
+    document.getElementById("contactDetailDate").textContent =
+      new Date(contact.createdAt).toLocaleString();
+
+    document.getElementById("contactDetailSubject").textContent =
+      contact.subject || "-";
+
+    document.getElementById("contactDetailMessage").textContent =
+      contact.message || "";
+
+    // Display previous replies
+    const replyHistory = document.getElementById("contactReplyHistory");
+
+    if (contact.replies && contact.replies.length > 0) {
+      replyHistory.innerHTML = contact.replies
+        .map((reply) => `
+          <div class="border rounded p-3 mb-3">
+            <div class="d-flex justify-content-between flex-wrap mb-2">
+              <strong>RIA Orphans Foundation</strong>
+              <small class="text-muted">
+                ${new Date(reply.sentAt).toLocaleString()}
+              </small>
+            </div>
+
+            <p class="mb-1" style="white-space: pre-wrap;">${escapeEventHtml(reply.message)}</p>
+
+            <small class="text-muted">
+              Sent via: ${escapeEventHtml(reply.sentVia || "dashboard")}
+            </small>
+          </div>
+        `)
+        .join("");
+    } else {
+      replyHistory.innerHTML = `
+        <p class="text-muted">No replies have been sent yet.</p>
+      `;
+    }
+
+    // Clear previous reply text and feedback
+    document.getElementById("contactReplyMessage").value = "";
+
+    const feedback = document.getElementById("contactReplyFeedback");
+    feedback.className = "alert d-none";
+    feedback.textContent = "";
+
+    // Show details panel
+    document
+      .getElementById("contactDetailPanel")
+      .classList.remove("d-none");
+
+    // Refresh list because opening a new enquiry marks it as read
+    await fetchContacts();
+
+    document.getElementById("contactDetailPanel")?.scrollIntoView({
+      behavior: "smooth",
+      block: "start",
+    });
+
+  } catch (error) {
+    console.error("View contact error:", error);
+    showContactsMessage(error.message, "danger");
+  }
+}
+
+
+// Send a reply to the person who submitted the enquiry
+async function handleContactReply(event) {
+  event.preventDefault();
+
+  const contactId = document.getElementById("selectedContactId").value;
+  const message = document
+    .getElementById("contactReplyMessage")
+    .value
+    .trim();
+
+  const feedback = document.getElementById("contactReplyFeedback");
+  const sendButton = document.getElementById("sendContactReplyBtn");
+
+  if (!contactId) {
+    feedback.textContent = "Please select an enquiry first.";
+    feedback.className = "alert alert-warning";
+    return;
+  }
+
+  if (!message) {
+    feedback.textContent = "Please enter your reply.";
+    feedback.className = "alert alert-warning";
+    return;
+  }
+
+  sendButton.disabled = true;
+  sendButton.innerHTML = `
+    <i class="fas fa-spinner fa-spin me-1"></i> Sending...
+  `;
+
+  try {
+    const response = await fetch(
+      `${API_URL}/contact/${encodeURIComponent(contactId)}/reply`,
+      {
+        method: "POST",
+        headers: getContactAuthHeaders(),
+        body: JSON.stringify({ message }),
+      }
+    );
+
+    const result = await response.json();
+
+    if (!response.ok || !result.success) {
+      throw new Error(result.message || "Failed to send reply.");
+    }
+
+    feedback.textContent = result.message || "Reply sent successfully.";
+    feedback.className = "alert alert-success";
+
+    // Reload the enquiry to show the saved reply
+    await viewContact(contactId);
+
+    // Show success feedback again after reloading the enquiry
+    feedback.textContent = result.message || "Reply sent successfully.";
+    feedback.className = "alert alert-success";
+
+  } catch (error) {
+    console.error("Send contact reply error:", error);
+
+    feedback.textContent = error.message;
+    feedback.className = "alert alert-danger";
+
+  } finally {
+    sendButton.disabled = false;
+    sendButton.innerHTML = `
+      <i class="fas fa-paper-plane me-1"></i> Send Reply
+    `;
+  }
+}
+
+
 const PAGE_LOADERS = {
   orphans: loadOrphansPage,
   widows: loadWidowsPage,
@@ -1186,4 +1539,5 @@ const PAGE_LOADERS = {
   programs: loadProgramsPage,
   events: loadEventsPage,
   users: loadUsersPage,
+  contacts: loadContactsPage,
 };

@@ -1112,13 +1112,14 @@
             '<option value="">Select payment method</option>';
 
           if (isKenya && currency === "KES") {
-            // addPaymentOption("mpesa", "M-Pesa STK Push");
+            addPaymentOption("mpesa", "M-Pesa STK Push");
 
             addPaymentOption("paybill", "Lipa na M-Pesa Paybill");
 
             addPaymentOption("banktransfer", "Bank Transfer (I&M)");
+            addPaymentOption("paypal", "PayPal");
           } else if (currency === "USD") {
-            // addPaymentOption("paypal", "PayPal");
+            addPaymentOption("paypal", "PayPal");
             addPaymentOption("banktransfer", "Bank Transfer (I&M)");
           }
 

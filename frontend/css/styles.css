@@ -2123,3 +2123,88 @@ footer .overlay{
     object-position: center;
   }
 }
+
+
+/* =========================================
+   FOOTER PAYMENT OPTIONS
+========================================= */
+
+.footer-payments {
+  width: 100%;
+}
+
+.footer-payment-option {
+  margin-bottom: 10px;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 6px;
+  background: rgba(255, 255, 255, 0.06);
+  overflow: hidden;
+}
+
+.footer-payment-option summary {
+  padding: 14px 15px;
+  cursor: pointer;
+  color: #fff;
+  font-weight: 600;
+  list-style: none;
+  position: relative;
+  transition: background 0.3s ease;
+}
+
+.footer-payment-option summary::-webkit-details-marker {
+  display: none;
+}
+
+.footer-payment-option summary::after {
+  content: "+";
+  position: absolute;
+  right: 15px;
+  font-size: 20px;
+  font-weight: 400;
+}
+
+.footer-payment-option[open] summary::after {
+  content: "−";
+}
+
+.footer-payment-option summary:hover {
+  background: rgba(255, 255, 255, 0.1);
+}
+
+.footer-payment-content {
+  padding: 15px;
+  border-top: 1px solid rgba(255, 255, 255, 0.15);
+  color: #fff;
+}
+
+.footer-payment-content p {
+  color: rgba(255, 255, 255, 0.85);
+}
+
+.footer-paybill-image {
+  display: block;
+  width: 100%;
+  max-width: 280px;
+  max-height: 350px;
+  object-fit: contain;
+  margin: 12px auto;
+  border-radius: 6px;
+  background: #fff;
+  padding: 5px;
+}
+
+.footer-bank-details {
+  padding: 15px;
+  background: rgba(255, 255, 255, 0.08);
+  border-radius: 6px;
+  overflow-wrap: anywhere;
+}
+
+.footer-bank-details p {
+  margin-bottom: 12px;
+  font-size: 13px;
+}
+
+.footer-bank-details strong {
+  color: #fff;
+}
