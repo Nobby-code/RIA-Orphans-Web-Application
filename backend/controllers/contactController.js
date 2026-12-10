@@ -1,5 +1,6 @@
 const Contact = require("../models/Contact");
 const nodemailer = require("nodemailer");
+const mongoose = require("mongoose");
 
 exports.submitContact = async (req, res) => {
   try {
@@ -118,6 +119,169 @@ ${contact.message}
     return res.status(500).json({
       success: false,
       message: "We could not process your message. Please try again later.",
+    });
+  }
+};
+
+// Admin: Get all contact enquiries
+exports.getContacts = async (req, res) => {
+  try {
+    const contacts = await Contact.find()
+      .sort({ createdAt: -1 })
+      .select("-__v");
+
+    return res.status(200).json({
+      success: true,
+      count: contacts.length,
+      data: contacts,
+    });
+  } catch (error) {
+    console.error("Get contacts error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve contact enquiries.",
+    });
+  }
+};
+
+
+// Admin: Get one enquiry and automatically mark it as read
+exports.getContactById = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid contact ID.",
+      });
+    }
+
+    const contact = await Contact.findById(req.params.id);
+
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: "Contact enquiry not found.",
+      });
+    }
+
+    if (contact.status === "new") {
+      contact.status = "read";
+      contact.readAt = new Date();
+      await contact.save();
+    }
+
+    return res.status(200).json({
+      success: true,
+      data: contact,
+    });
+  } catch (error) {
+    console.error("Get contact error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to retrieve contact enquiry.",
+    });
+  }
+};
+
+
+// Admin: Reply to an enquiry
+exports.replyToContact = async (req, res) => {
+  try {
+    if (!mongoose.Types.ObjectId.isValid(req.params.id)) {
+      return res.status(400).json({
+        success: false,
+        message: "Invalid contact ID.",
+      });
+    }
+
+    const { message } = req.body;
+
+    if (!message || typeof message !== "string" || !message.trim()) {
+      return res.status(400).json({
+        success: false,
+        message: "Please enter a reply message.",
+      });
+    }
+
+    if (message.trim().length > 5000) {
+      return res.status(400).json({
+        success: false,
+        message: "Reply cannot exceed 5,000 characters.",
+      });
+    }
+
+    const contact = await Contact.findById(req.params.id);
+
+    if (!contact) {
+      return res.status(404).json({
+        success: false,
+        message: "Contact enquiry not found.",
+      });
+    }
+
+    if (!process.env.EMAIL_USER || !process.env.EMAIL_PASS) {
+      return res.status(500).json({
+        success: false,
+        message: "Email service is not configured.",
+      });
+    }
+
+    const transporter = nodemailer.createTransport({
+      host: "smtp.gmail.com",
+      port: 587,
+      secure: false,
+      requireTLS: true,
+      auth: {
+        user: process.env.EMAIL_USER,
+        pass: process.env.EMAIL_PASS,
+      },
+      connectionTimeout: 20000,
+      greetingTimeout: 20000,
+      socketTimeout: 30000,
+    });
+
+    // Send the reply to the original enquirer
+    await transporter.sendMail({
+      from: `"RIA Orphans Foundation" <${process.env.EMAIL_USER}>`,
+      to: contact.email,
+      replyTo: process.env.EMAIL_USER,
+      subject: `Re: ${contact.subject}`,
+      text: `Dear ${contact.fullName},
+
+${message.trim()}
+
+Kind regards,
+RIA Orphans Foundation`,
+    });
+
+    // Only update MongoDB after the email has been sent successfully
+    const sentAt = new Date();
+
+    contact.replies.push({
+      message: message.trim(),
+      sentAt,
+      sentVia: "dashboard",
+    });
+
+    contact.status = "replied";
+    contact.repliedAt = sentAt;
+
+    await contact.save();
+
+    return res.status(200).json({
+      success: true,
+      message: "Reply sent successfully.",
+      data: contact,
+    });
+
+  } catch (error) {
+    console.error("Reply to contact error:", error);
+
+    return res.status(500).json({
+      success: false,
+      message: "Failed to send reply. Please try again.",
     });
   }
 };
