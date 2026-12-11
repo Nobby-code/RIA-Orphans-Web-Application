@@ -77,7 +77,8 @@ exports.submitContact = async (req, res) => {
         });
 
         await transporter.sendMail({
-          from: `"RIA Orphans Foundation" <${process.env.EMAIL_USER}>`,
+          //   from: `"RIA Orphans Foundation" <${process.env.EMAIL_USER}>`,
+          from: `"${contact.fullName} (via RIA Website)" <${process.env.EMAIL_USER}>`,
           to: process.env.CONTACT_RECEIVER_EMAIL,
           replyTo: contact.email,
           subject: `RIA Website Enquiry: ${contact.subject}`,
@@ -145,7 +146,6 @@ exports.getContacts = async (req, res) => {
   }
 };
 
-
 // Admin: Get one enquiry and automatically mark it as read
 exports.getContactById = async (req, res) => {
   try {
@@ -184,7 +184,6 @@ exports.getContactById = async (req, res) => {
     });
   }
 };
-
 
 // Admin: Reply to an enquiry
 exports.replyToContact = async (req, res) => {
@@ -275,7 +274,6 @@ RIA Orphans Foundation`,
       message: "Reply sent successfully.",
       data: contact,
     });
-
   } catch (error) {
     console.error("Reply to contact error:", error);
 
