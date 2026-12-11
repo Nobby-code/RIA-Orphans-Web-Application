@@ -23,6 +23,7 @@ const eventsRoutes = require("./routes/eventRoutes");
 
 const paypalRoutes = require("./routes/paypalRoutes");
 const contactRoutes = require("./routes/contactRoutes");
+const gmailRoutes = require("./routes/gmailRoutes");
 
 const mongoose = require("mongoose");
 
@@ -101,6 +102,7 @@ app.use("/api/users", userRoutes);
 app.use("/api/programs", programRoutes);
 app.use("/api/events", eventsRoutes);
 app.use("/api/paypal", paypalRoutes);
+app.use("/api/contact/gmail", gmailRoutes);
 app.use("/api/contact", contactRoutes);
 // app.use("/uploads", express.static("uploads"));
 // Serve the uploads folder

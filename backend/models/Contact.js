@@ -16,6 +16,14 @@ const contactReplySchema = new mongoose.Schema(
       enum: ["dashboard", "gmail"],
       required: true,
     },
+    gmailMessageId: {
+      type: String,
+      default: null,
+    },
+    gmailThreadId: {
+      type: String,
+      default: null,
+    },
   },
   { _id: false },
 );
