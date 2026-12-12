@@ -6,7 +6,7 @@
     <title>RIA Orphans Dashboard</title>
 
     <!-- Load external libraries for toasting-->
-    <script src="https://jsdelivr.net"></script>
+    <!-- <script src="https://jsdelivr.net"></script> -->
 
     <!-- Bootstrap CSS -->
     <link
@@ -19,7 +19,7 @@
       href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css"
     />
     <!-- Chart.js -->
-    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/chart.js"></script>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -1214,6 +1214,9 @@
       let allOrphans = [];
       let allWidows = [];
 
+      let genderChartInstance = null;
+      let ageChartInstance = null;
+
       const API_URL = window.API_BASE_URL;
 
       function renderOrphans(data) {
@@ -1284,131 +1287,128 @@
 
       async function loadDashboard() {
         try {
-          const orphanRes = await fetch(`${API_URL}/orphans`);
-          const orphanData = await orphanRes.json();
-          // allOrphans = orphanData.data || [];
+          const token = localStorage.getItem("token");
 
-          allOrphans = await fetchAllRecords("orphans");
-
-          // const totalOrphans = allOrphans.length;
-
-          const totalOrphans =
-            orphanData.pagination?.totalItems ?? orphanData.data?.length ?? 0;
-
-          document.getElementById("totalOrphans").innerText = totalOrphans;
-
-          renderOrphans(allOrphans);
-          // Recent widows
-          const widowsRes = await fetch(`${API_URL}/widows`);
-          const widowsData = await widowsRes.json();
-          // allWidows = widowsData.data || [];
-
-          allWidows = await fetchAllRecords("widows");
-
-          // const totalWidows = allWidows.length;
-
-          const totalWidows =
-            widowsData.pagination?.totalItems ?? widowsData.data?.length ?? 0;
-
-          document.getElementById("totalWidows").innerText = totalWidows;
-          renderWidows(allWidows);
-
-          // Fetch total donors
-          try {
-            const token = localStorage.getItem("token");
-            const donorsRes = await fetch(`${API_URL}/donors`, {
-              method: "GET",
-              headers: {
-                Authorization: `Bearer ${token}`,
-              },
-            });
-            if (donorsRes.status === 401) {
-              throw new Error("Unauthorized: Please log in again.");
-            }
-            const donorsData = await donorsRes.json();
-            allDonors = donorsData.data || [];
-
-            const totalDonors = allDonors.length;
-
-            const element = document.getElementById("totalDonors");
-            if (element) {
-              element.innerText = totalDonors;
-            }
-          } catch (error) {
-            console.error("Fetch error:", error.message);
-          }
-
-          // document.getElementById("totalDonors").innerText = donorsData.success
-          //   ? donorsData.total
-          //   : 0;
-
-          // Fetch total donations
-          const donationsRes = await fetch(`${API_URL}/donations/total`);
-          const donationsData = await donationsRes.json();
-          document.getElementById("totalDonations").innerText =
-            donationsData.success
-              ? `KES ${donationsData.total.toLocaleString()}`
-              : "KES 0";
-
-          // Fetch total users
-          const usersRes = await fetch(`${API_URL}/users/total`);
-          const usersData = await usersRes.json();
-          document.getElementById("totalUsers").innerText = usersData.success
-            ? usersData.total
-            : 0;
-
-          // Prepare data for charts
-          const genderCounts = { Male: 0, Female: 0, Other: 0 };
-          const ageGroups = {
-            "0-5": 0,
-            "6-10": 0,
-            "11-15": 0,
-            "16-18": 0,
-            "19+": 0,
-          };
-
-          allOrphans.forEach((o) => {
-            const gender = o.gender ? o.gender.trim().toLowerCase() : "Other";
-            if (gender === "male") genderCounts.Male++;
-            else if (gender === "female") genderCounts.Female++;
-            else genderCounts.Other++;
-
-            const age = o.age || 0;
-            if (age <= 5) ageGroups["0-5"]++;
-            else if (age <= 10) ageGroups["6-10"]++;
-            else if (age <= 15) ageGroups["11-15"]++;
-            else if (age <= 18) ageGroups["16-18"]++;
-            else ageGroups["19+"]++;
-          });
-
-          // Gender Chart
-          new Chart(document.getElementById("genderChart"), {
-            type: "bar",
-            data: {
-              labels: Object.keys(genderCounts), // ["Male", "Female", "Other"]
-              datasets: [
-                {
-                  data: Object.values(genderCounts),
-                  backgroundColor: ["#36A2EB", "#FF6384", "#FFCE56"],
-                },
-              ],
+          const response = await fetch(`${API_URL}/summary`, {
+            method: "GET",
+            headers: {
+              Authorization: `Bearer ${token}`,
             },
           });
 
-          // Age Chart
-          new Chart(document.getElementById("ageChart"), {
+          const result = await response.json();
+
+          if (!response.ok || !result.success) {
+            throw new Error(
+              result.message || "Failed to load dashboard summary",
+            );
+          }
+
+          const data = result.data;
+
+          // 1. Update dashboard totals
+          document.getElementById("totalOrphans").innerText =
+            data.totals.orphans ?? 0;
+
+          document.getElementById("totalWidows").innerText =
+            data.totals.widows ?? 0;
+
+          document.getElementById("totalDonors").innerText =
+            data.totals.donors ?? 0;
+
+          document.getElementById("totalUsers").innerText =
+            data.totals.users ?? 0;
+
+          // Display both currencies separately
+          const kes = Number(data.donations.KES || 0);
+          const usd = Number(data.donations.USD || 0);
+
+          document.getElementById("totalDonations").innerText =
+            `KES ${kes.toLocaleString()} | USD ${usd.toLocaleString()}`;
+
+          // 2. Load only the five recent records
+          allOrphans = data.recentOrphans || [];
+          allWidows = data.recentWidows || [];
+
+          renderOrphans(allOrphans);
+          renderWidows(allWidows);
+
+          // 3. Prepare gender chart data
+          const genderStats = data.charts.orphanGender || [];
+
+          const genderLabels = genderStats.map((item) => item.label);
+          const genderValues = genderStats.map((item) => item.count);
+
+          // Destroy previous chart before refreshing
+          if (genderChartInstance) {
+            genderChartInstance.destroy();
+          }
+
+          genderChartInstance = new Chart(
+            document.getElementById("genderChart"),
+            {
+              type: "bar",
+              data: {
+                labels: genderLabels,
+                datasets: [
+                  {
+                    label: "Number of Orphans",
+                    data: genderValues,
+                    backgroundColor: ["#36A2EB", "#FF6384", "#FFCE56"],
+                  },
+                ],
+              },
+              options: {
+                responsive: true,
+                scales: {
+                  y: {
+                    beginAtZero: true,
+                    ticks: {
+                      precision: 0,
+                    },
+                  },
+                },
+              },
+            },
+          );
+
+          // 4. Prepare age chart data
+          const ageStats = data.charts.ageGroups || [];
+
+          const ageLabels = ["0-5", "6-10", "11-15", "16-18", "19+"];
+
+          const ageValues = ageLabels.map((label) => {
+            const group = ageStats.find((item) => item.label === label);
+            return group ? group.count : 0;
+          });
+
+          if (ageChartInstance) {
+            ageChartInstance.destroy();
+          }
+
+          ageChartInstance = new Chart(document.getElementById("ageChart"), {
             type: "bar",
             data: {
-              labels: Object.keys(ageGroups),
+              labels: ageLabels,
               datasets: [
                 {
                   label: "Number of Orphans",
-                  data: Object.values(ageGroups),
+                  data: ageValues,
                   backgroundColor: "#36A2EB",
                 },
               ],
             },
-            options: { scales: { y: { beginAtZero: true } } },
+            options: {
+              responsive: true,
+              scales: {
+                y: {
+                  beginAtZero: true,
+                  ticks: {
+                    precision: 0,
+                  },
+                },
+              },
+            },
           });
         } catch (err) {
           console.error("Error loading dashboard:", err);
